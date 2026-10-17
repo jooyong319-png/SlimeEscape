@@ -308,7 +308,7 @@ namespace SlimeEscape
                         for (int sx = 0; sx < 3; sx++)
                         {
                             float u = (x + (sx + 0.5f) / 3f) / size, v = (y + (sy + 0.5f) / 3f) / size;
-                            bool on = InStar(u, v, 1f) && !(ring && InStar(u, v, 0.66f));
+                            bool on = InRoundStar(u, v, 1f) && !(ring && InRoundStar(u, v, 0.62f));
                             if (on) a += 1f;
                         }
                     t.SetPixel(x, y, new Color(1, 1, 1, a / 9f));
@@ -317,6 +317,37 @@ namespace SlimeEscape
             var s = Sprite.Create(t, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size, 0, SpriteMeshType.FullRect);
             s.hideFlags = HideFlags.HideAndDontSave;
             return s;
+        }
+
+        /// <summary>
+        /// 🔴 (10-18 사장님 시안 A 「끝만 둥글게」) 별 다섯 끝을 둥글린다 — 뾰족한 별이 말랑한 그림체에서 혼자 날카로웠다.
+        /// 조금 작은 별(안쪽 비율 0.46)을 두고 **둘레를 rr 만큼 부풀린다** — 끝과 오목한 데가 같이 둥글어진다.
+        /// k 는 가운데로 줄이는 몫 (속 빈 별의 안쪽 선). ⛔ 옛 뾰족한 별: InStar
+        /// </summary>
+        static bool InRoundStar(float u, float v, float k)
+        {
+            const float cx = 0.5f, cy = 0.48f, R = 0.405f, inner = 0.46f, rr = 0.065f;
+            float px = u - cx, py = v - cy;
+            var pts = new Vector2[10];
+            for (int i = 0; i < 10; i++)
+            {
+                float a = Mathf.PI * 0.5f + i * Mathf.PI / 5f;
+                float rad = (i % 2 == 0 ? R : R * inner) * k;
+                pts[i] = new Vector2(Mathf.Cos(a) * rad, Mathf.Sin(a) * rad);
+            }
+            bool inside = false;
+            float best = 1e9f;
+            var p = new Vector2(px, py);
+            for (int i = 0, j = 9; i < 10; j = i++)
+            {
+                Vector2 a = pts[i], b = pts[j];
+                if ((a.y > py) != (b.y > py) && px < (b.x - a.x) * (py - a.y) / (b.y - a.y) + a.x) inside = !inside;
+                Vector2 ab = b - a;
+                float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+                best = Mathf.Min(best, (a + ab * t - p).sqrMagnitude);
+            }
+            float rk = rr * k;
+            return inside || best <= rk * rk;
         }
 
         /// 다섯 뿔 별 안쪽인가. k 로 가운데를 향해 줄인다 (속 빈 별의 안쪽 선).

@@ -386,8 +386,8 @@ namespace SlimeEscape
                 {
                     string ss = "";
                     for (int k = 0; k < 3; k++) ss += k < s ? "★" : "☆";
-                    starS.normal.textColor = s > 0 ? StarLit : new Color(1, 1, 1, 0.24f);
-                    GUI.Label(new Rect(r.x, r.yMax - node * 0.42f, r.width, node * 0.34f), ss, starS);
+                    //  (10-18 시안 A) 글자 ★☆ 대신 둥근 별 그림 — 받은 별 금빛 · 못 받은 별 빈 별
+                    StarText(new Rect(r.x, r.yMax - node * 0.42f, r.width, node * 0.34f), ss, starS, Color.white, false, true);
                     //  (10-11 루프) 친구가 있는 판 — 오른쪽 위에 수정(아직 갇힘) · 그 친구 얼굴(구함)
                     if (HasFriend(li))
                         NodeFriend(new Rect(r.xMax - node * 0.30f, r.y - node * 0.14f, node * 0.40f, node * 0.40f),
@@ -744,7 +744,11 @@ namespace SlimeEscape
             var plate = HoleCol; plate.a = 0.82f;
             Goo(mr, plate);
             //  (10-18) 메뉴와 같은 굵은 글자 + 테 (없는 글자가 들면 옛 글꼴)
-            if (MenuFontHas(mid)) { ms.font = _menuFont; InkText(mr, mid, ms, new Color(0.90f, 0.93f, 0.91f, 1f), 1f); }
+            //  (10-18 시안 A) 글 속 ★☆ 는 글자가 아니라 **둥근 별 그림**으로
+            bool mInk = MenuFontHas(mid);
+            if (mInk) ms.font = _menuFont;
+            if (HasStarMark(mid)) StarText(mr, mid, ms, new Color(0.90f, 0.93f, 0.91f, 1f), mInk, true);
+            else if (mInk) InkText(mr, mid, ms, new Color(0.90f, 0.93f, 0.91f, 1f), 1f);
             else GUI.Label(mr, mid, ms);
 
             float rx = bw - pad;
@@ -868,6 +872,61 @@ namespace SlimeEscape
         {
             st.normal.textColor = st.hover.textColor = st.active.textColor = st.focused.textColor = c;
             st.onNormal.textColor = st.onHover.textColor = st.onActive.textColor = st.onFocused.textColor = c;
+        }
+
+        static bool HasStarMark(string s) => s != null && (s.IndexOf('★') >= 0 || s.IndexOf('☆') >= 0);
+
+        /// <summary>
+        /// (10-18 시안 A) 글 속의 ★ · ☆ 를 **둥근 별 그림**으로 바꿔 한 줄로 그린다 (가운데 정렬).
+        /// 글자 쪽은 ink 면 굵은 글자 + 테, 아니면 그 스타일 그대로. 반환 = 전체 폭
+        /// </summary>
+        float StarText(Rect r, string s, GUIStyle st, Color fill, bool ink, bool draw)
+        {
+            float icon = st.fontSize * 0.98f, pad = st.fontSize * 0.06f;
+            var ls = new GUIStyle(st) { alignment = TextAnchor.MiddleLeft, padding = new RectOffset(0, 0, 0, 0), margin = new RectOffset(0, 0, 0, 0) };
+            //  조각으로 나눈다: 글자 덩어리 · 별 하나
+            float total = 0f;
+            int i0 = 0;
+            for (int pass = 0; pass < (draw ? 2 : 1); pass++)
+            {
+                float x = r.center.x - total * 0.5f;
+                float acc = 0f;
+                i0 = 0;
+                for (int i = 0; i <= s.Length; i++)
+                {
+                    bool mark = i < s.Length && (s[i] == '★' || s[i] == '☆');
+                    if (i == s.Length || mark)
+                    {
+                        if (i > i0)
+                        {
+                            string seg = s.Substring(i0, i - i0);
+                            float sw = ls.CalcSize(new GUIContent(seg)).x;
+                            if (pass == 1)
+                            {
+                                var sr = new Rect(x + acc, r.y, sw + 2f, r.height);
+                                if (ink) InkText(sr, seg, ls, fill, fill.a);
+                                else { SetTextCol(ls, fill); GUI.Label(sr, seg, ls); }
+                            }
+                            acc += sw;
+                        }
+                        if (mark)
+                        {
+                            if (pass == 1)
+                            {
+                                bool lit = s[i] == '★';
+                                var ir = new Rect(x + acc + pad, r.center.y - icon * 0.5f, icon, icon);
+                                var tex = (lit ? PixelSprites.Star() : PixelSprites.StarRing()).texture;
+                                InkRing(ir, tex, lit ? 1f : 0.55f);
+                                Shape(ir, lit ? StarLit : new Color(1f, 1f, 1f, 0.30f), tex);
+                            }
+                            acc += icon + pad * 2f;
+                        }
+                        i0 = i + 1;
+                    }
+                }
+                total = acc;
+            }
+            return total;
         }
 
         void StartShowBegin(int what)
