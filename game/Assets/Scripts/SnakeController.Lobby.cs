@@ -273,13 +273,17 @@ namespace SlimeEscape
                 var ns = new GUIStyle(_sMid) { alignment = TextAnchor.MiddleLeft, fontSize = Px(Mathf.Clamp(h * 0.032f, 14f, 22f)) };
                 ns.normal.textColor = new Color(1f, 1f, 1f, 0.88f * fade);
                 string num = n.ToString();
+                if (MenuFontHas(num)) ns.font = _menuFont;   // (10-18) 폭을 재기 전에
                 float ph = Mathf.Clamp(h * 0.055f, 30f, 44f), pad = Mathf.Clamp(h * 0.026f, 14f, 30f);
                 float ic = ph * 0.72f, tw = ns.CalcSize(new GUIContent(num)).x;
                 var pr = new Rect(pad, pad, ph * 0.35f + ic + 8f * _uiScale + tw + ph * 0.45f, ph);
                 PillInk(pr, fade);
                 Pill(pr, new Color(BgCol.r, BgCol.g, BgCol.b, 0.92f * fade));
                 PalDraw(pr.x + ph * 0.35f + ic * 0.5f, pr.y + ph * 0.5f + ic * 0.42f, ic * 0.5f, FriendTints[0], "leaf", 0f, 1f, false, fade);
-                GUI.Label(new Rect(pr.x + ph * 0.35f + ic + 8f * _uiScale, pr.y, tw + 8f, ph), num, ns);
+                //  (10-18) 메뉴와 같은 굵은 글자 + 테
+                var nr = new Rect(pr.x + ph * 0.35f + ic + 8f * _uiScale, pr.y, tw + 8f, ph);
+                if (MenuFontHas(num)) { ns.font = _menuFont; InkText(nr, num, ns, new Color(0.90f, 0.93f, 0.91f, fade), fade); }
+                else GUI.Label(nr, num, ns);
             }
         }
 

@@ -727,6 +727,7 @@ namespace SlimeEscape
             //  단추와 같은 어두운 속을 깔고 그 위에 쓴다 (테는 없다 — 누르는 게 아니다).
             var ms = new GUIStyle(_sMid) { fontSize = Px(Mathf.Clamp(bh * 0.40f, 13f, 19f)) };
             ms.normal.textColor = new Color(1, 1, 1, 0.88f);
+            if (MenuFontHas(mid)) ms.font = _menuFont;   // (10-18) 폭을 재기 전에 — 글꼴마다 폭이 다르다
             //  🔴 이름표가 양옆 단추에 **닿으면 글자를 줄인다.** 세로 폰에서 "제 1 굴 (1/6) ★ 7 / 21" 이
             //     「설정」 단추에 붙어 버렸다 (09-13 화면). 가운데 정렬이라 넓은 쪽 단추 기준으로 잰다.
             float sideR = pad + (sound ? bh : Mathf.Clamp(bh * 1.7f, 56f, 96f))
@@ -742,7 +743,9 @@ namespace SlimeEscape
             var mr = new Rect(bw * 0.5f - mw * 0.5f, by0, mw, bh0);
             var plate = HoleCol; plate.a = 0.82f;
             Goo(mr, plate);
-            GUI.Label(mr, mid, ms);
+            //  (10-18) 메뉴와 같은 굵은 글자 + 테 (없는 글자가 들면 옛 글꼴)
+            if (MenuFontHas(mid)) { ms.font = _menuFont; InkText(mr, mid, ms, new Color(0.90f, 0.93f, 0.91f, 1f), 1f); }
+            else GUI.Label(mr, mid, ms);
 
             float rx = bw - pad;
             float sw = sound ? bh : Mathf.Clamp(bh * 1.7f, 56f, 96f);
@@ -1347,9 +1350,11 @@ namespace SlimeEscape
             }
             var vs = new GUIStyle(_sSmall)
                      { alignment = TextAnchor.MiddleRight, fontSize = Px(Mathf.Clamp(bh * 0.30f, 11f, 16f)) };
-            vs.normal.textColor = new Color(1, 1, 1, _mute ? 0.30f : 0.72f);
-            GUI.Label(new Rect(bx, by - bh * 0.05f, bw, bh * 0.42f),
-                      _mute ? "소리 꺼짐" : "소리  " + Mathf.RoundToInt(_volume * 100) + "%", vs);
+            //  (10-18) 메뉴와 같은 굵은 글자 + 테
+            string vt = _mute ? "소리 꺼짐" : "소리  " + Mathf.RoundToInt(_volume * 100) + "%";
+            var vr2 = new Rect(bx, by - bh * 0.12f, bw, bh * 0.50f);
+            if (MenuFontHas(vt)) { vs.font = _menuFont; InkText(vr2, vt, vs, new Color(0.90f, 0.93f, 0.91f, 1f), _mute ? 0.35f : 1f); }
+            else { vs.normal.textColor = new Color(1, 1, 1, _mute ? 0.30f : 0.72f); GUI.Label(vr2, vt, vs); }
 
             if (BtnText(new Rect(bx, by + gap, bw, bh), _mute ? "소리 켜기" : "음소거"))
             {

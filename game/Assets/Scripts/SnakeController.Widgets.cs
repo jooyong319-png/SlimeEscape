@@ -117,13 +117,26 @@ namespace SlimeEscape
                 };
                 //  🔴 (10-10 디테일 루프 10) **글자가 단추보다 넓으면 줄인다** — 가로 폰(844×390)에서
                 //     「되돌리기」가 단추 오른쪽으로 삐져나왔다. 글자 크기는 높이로만 정하고 폭은 안 봤다.
+                if (MenuFontHas(label)) ls.font = _menuFont;   // (10-18) 폭을 재기 전에
                 float room = r.width * 0.86f;
                 for (int k = 0; k < 8 && ls.fontSize > 10 && ls.CalcSize(new GUIContent(label)).x > room; k++)
                     ls.fontSize -= 1;
-                ls.normal.textColor = !on ? new Color(1, 1, 1, 0.30f)
-                                    : hot ? Color.white
-                                          : new Color(1, 1, 1, 0.78f * Mathf.Lerp(1f, fade, 0.6f));
-                GUI.Label(r, label, ls);
+                //  (10-18) 메뉴와 같은 **굵은 글자 + 검은 테** — 주아에 없는 글자(← ? 같은 기호)가 들면 옛 글꼴 그대로
+                if (MenuFontHas(label))
+                {
+                    ls.font = _menuFont;
+                    float ba = !on ? 0.35f : hot ? 1f : Mathf.Lerp(1f, fade, 0.6f);
+                    var bf = hot ? Color.white : new Color(0.90f, 0.93f, 0.91f, 1f);
+                    bf.a = ba;
+                    InkText(r, label, ls, bf, ba);
+                }
+                else
+                {
+                    ls.normal.textColor = !on ? new Color(1, 1, 1, 0.30f)
+                                        : hot ? Color.white
+                                              : new Color(1, 1, 1, 0.78f * Mathf.Lerp(1f, fade, 0.6f));
+                    GUI.Label(r, label, ls);
+                }
             }
             bool click = on && GUI.Button(r, GUIContent.none, GUIStyle.none);
             if (click) Play(Sfx.Tap);                   // 작은 "톡" (09-13)
@@ -161,6 +174,18 @@ namespace SlimeEscape
         /// 끌기는 손을 뗄 때까지 이어진다. 막대 밖으로 나가도 놓치지 않는다.
         /// </summary>
         /// 양 끝이 반원인 막대 (가운데 네모 + 반원 둘)
+        /// 메뉴 글꼴(주아)에 이 글의 글자가 **다 있나** — 하나라도 없으면 그 글은 옛 글꼴로 (빈칸이 되지 않게)
+        readonly System.Collections.Generic.Dictionary<string, bool> _menuHas = new System.Collections.Generic.Dictionary<string, bool>();
+        bool MenuFontHas(string s)
+        {
+            if (_menuFont == null || string.IsNullOrEmpty(s)) return false;
+            if (_menuHas.TryGetValue(s, out bool ok)) return ok;
+            ok = true;
+            foreach (char c in s) if (c != ' ' && !_menuFont.HasCharacter(c)) { ok = false; break; }
+            _menuHas[s] = ok;
+            return ok;
+        }
+
         void Pill(Rect r, Color c)
         {
             float d = r.height;
@@ -343,7 +368,7 @@ namespace SlimeEscape
             _uiScale = Mathf.Clamp(Screen.height / 720f, 1.0f, 2.2f);
             _krFont = Resources.Load<Font>("Fonts/kr");
             //  (10-18 로비 메뉴 시안 A) 메뉴 단추 · 설정 제목만 둥글고 굵은 「주아」 — 쓰는 글자만 잘라 둠 (tools/menu-font.py)
-            _menuFont = Resources.Load<Font>("Fonts/menu");
+            _menuFont = Resources.Load<Font>("Fonts/menufont");
             if (_krFont == null) Debug.LogWarning("[글꼴] Resources/Fonts/kr 를 못 찾았다 — WebGL에서 한글이 깨진다");
             _sBig = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(21 * _uiScale), alignment = TextAnchor.MiddleCenter };
             _sMid = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(16 * _uiScale), alignment = TextAnchor.MiddleCenter };

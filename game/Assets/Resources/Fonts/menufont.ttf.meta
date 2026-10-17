@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: f9f4e9e02b186024bbb676ce63b58450
+guid: a11e097669b2a574a9ce1114f39ebdb9
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Jua
+  - SlimeEscape Menu
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

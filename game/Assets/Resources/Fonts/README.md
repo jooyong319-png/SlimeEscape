@@ -67,7 +67,7 @@ python tools/subset-font.py <Pretendard-Regular.ttf 경로>
 배포할 때 **저작권 표시와 라이선스 전문을 같이** 넣어야 한다 (OFL 2항).
 → `OFL.txt` 가 그 파일이다 (Pretendard 저장소의 `LICENSE.txt` 그대로). 빌드에 같이 들어가야 한다.
 
-## 메뉴 글꼴 `menu.ttf` (2026-10-18)
+## 메뉴 글꼴 `menufont.ttf` (2026-10-18)
 
 **Jua (주아)** 에서 메뉴 단추 · 설정 제목에 쓰는 글자만 잘라낸 것 (58 KB). 라이선스 OFL → `OFL-Jua.txt` (예약 이름 없음).
 메뉴 단추(BtnText)에 **새 글자**를 쓰면 `tools/menu-font.py` 의 LABELS 에 넣고 다시 돌린다 — 안 하면 그 글자가 빈칸으로 나온다.
