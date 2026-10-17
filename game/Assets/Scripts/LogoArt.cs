@@ -190,9 +190,90 @@ namespace SlimeEscape
         /// 거품이 뜰 자리들. 🔴 **굽지 않고 넘긴다** — 그리는 쪽이 매 프레임 띄운다.
         public static Spot[] Spots { get { Build(); return _spots; } }
 
+        //  🔴 (10-18 사장님 시안 D 「i 점이 친구」) 굵고 둥근 글자 + 검은 테 그림을 **통째로** 쓴다.
+        //     획 목록(아래)으로는 시안의 글꼴 모양을 못 낸다 — 시안 페이지에서 그대로 뽑았다
+        //     (SlimeEscape/tools/logo-export.html → Resources/LogoD.png, 글꼴 Fredoka 700 · OFL).
+        //     i 는 점 없는 ı 로 찍었다. 점 자리엔 타이틀이 **친구를 그린다** (FriendU/V/R).
+        //     ⚠️ 거품은 그림에 안 굽는다 — 아래 BuildFromPng 이 몸 속 자리만 골라 넘긴다 (LogoLife 가 띄운다).
+        //     옛 획 로고로 돌아가려면 Resources/LogoD.png 를 지우면 된다.
+        public static bool HasFriend { get; private set; }
+        public const float FriendU = 0.1796f, FriendV = 0.222f, FriendR = 0.112f;   // 그림 안 비율 (v 는 위가 0, R 은 높이 비율)
+
+        static bool BuildFromPng()
+        {
+            var src = Resources.Load<Texture2D>("LogoD");
+            if (src == null) return false;
+            _tex = src; _mask = src;
+            _aspect = src.width / (float)src.height;
+            HasFriend = true;
+            _spots = new Spot[0];
+            if (!src.isReadable) return true;      // 거품 없이라도 그린다
+
+            //  거품 자리 — 몸(초록) 픽셀에서 **테까지의 거리**를 재서, 깊은 곳만 고른다
+            const int st = 4;
+            int gw = src.width / st, gh = src.height / st;
+            var px = src.GetPixels32();
+            var dist = new float[gw * gh];
+            for (int y = 0; y < gh; y++)
+                for (int x = 0; x < gw; x++)
+                {
+                    var c = px[(y * st) * src.width + x * st];
+                    bool body = c.a > 240 && c.g > 110;
+                    dist[y * gw + x] = body ? 9999f : 0f;
+                }
+            //  두 번 훑는 거리 재기 (모서리 1.41)
+            for (int y = 0; y < gh; y++)
+                for (int x = 0; x < gw; x++)
+                {
+                    int i = y * gw + x; float d = dist[i];
+                    if (d == 0f) continue;
+                    if (x > 0) d = Mathf.Min(d, dist[i - 1] + 1f);
+                    if (y > 0) d = Mathf.Min(d, dist[i - gw] + 1f);
+                    if (x > 0 && y > 0) d = Mathf.Min(d, dist[i - gw - 1] + 1.41f);
+                    if (x + 1 < gw && y > 0) d = Mathf.Min(d, dist[i - gw + 1] + 1.41f);
+                    if (x == 0 || y == 0 || x == gw - 1 || y == gh - 1) d = Mathf.Min(d, 1f);
+                    dist[i] = d;
+                }
+            for (int y = gh - 1; y >= 0; y--)
+                for (int x = gw - 1; x >= 0; x--)
+                {
+                    int i = y * gw + x; float d = dist[i];
+                    if (d == 0f) continue;
+                    if (x + 1 < gw) d = Mathf.Min(d, dist[i + 1] + 1f);
+                    if (y + 1 < gh) d = Mathf.Min(d, dist[i + gw] + 1f);
+                    if (x + 1 < gw && y + 1 < gh) d = Mathf.Min(d, dist[i + gw + 1] + 1.41f);
+                    if (x > 0 && y + 1 < gh) d = Mathf.Min(d, dist[i + gw - 1] + 1.41f);
+                    dist[i] = d;
+                }
+            //  깊은 곳부터, 서로 떨어지게 고른다
+            var cand = new List<int>();
+            for (int i = 0; i < dist.Length; i++) if (dist[i] >= 3f) cand.Add(i);
+            var rng = new System.Random(17);
+            for (int i = cand.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (cand[i], cand[j]) = (cand[j], cand[i]); }
+            var got = new List<Spot>();
+            float minGap = gh * 0.30f;   // ⚠️ 0.16 은 점박이처럼 촘촘했다 (10-18 화면)
+            foreach (int i in cand)
+            {
+                int x = i % gw, y = i / gw;
+                bool near = false;
+                foreach (var s in got)
+                {
+                    float dx = s.u * gw - x, dy = (1f - s.v) * gh - y;
+                    if (dx * dx + dy * dy < minGap * minGap) { near = true; break; }
+                }
+                if (near) continue;
+                float r = Mathf.Min(dist[i] * 0.45f / gh, 0.04f);
+                //  ⚠️ 텍스처는 아래가 0 줄이다 — v 는 위가 0 이라 뒤집는다
+                got.Add(new Spot { u = (x + 0.5f) / gw, v = 1f - (y + 0.5f) / gh, r = r, seed = (float)rng.NextDouble() });
+            }
+            _spots = got.ToArray();
+            return true;
+        }
+
         static void Build()
         {
             if (_tex != null) return;
+            if (BuildFromPng()) return;
 
             //  글자를 늘어놓으며 획을 **그림 좌표**로 모은다 (아직 픽셀이 아니라 글자 단위)
             var lines = new List<(Vector2 a, Vector2 b)>();

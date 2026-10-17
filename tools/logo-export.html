@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap">
+<style>html,body{margin:0;background:transparent}svg{display:block}</style></head>
+<body><div id="out"></div><pre id="m"></pre>
+<script>
+const BODY='#6fd08c', LITE='#9adeae', SHADE='#57a26d', INK='#040508';
+const W=1600, size=150;
+function go(){
+  const ns='http://www.w3.org/2000/svg';
+  const tmp=document.createElementNS(ns,'svg'); tmp.setAttribute('viewBox','0 0 2000 400'); tmp.setAttribute('width','2000'); tmp.setAttribute('height','400');
+  document.body.appendChild(tmp);
+  const mk=(txt,extra)=>{const t=document.createElementNS(ns,'text');t.setAttribute('font-family','Fredoka');t.setAttribute('font-weight','700');t.setAttribute('font-size',size);t.textContent=txt;for(const k in extra)t.setAttribute(k,extra[k]);tmp.appendChild(t);return t;};
+  const wSl=mk('Sl').getComputedTextLength(), wI=mk('ı').getComputedTextLength();
+  const x0=100, y=250, ink=size*0.11;
+  const full=mk('SlımeEscape',{x:x0,y:y,stroke:INK,'stroke-width':ink,'stroke-linejoin':'round'});
+  const bb=full.getBBox();
+  tmp.remove();
+  const pad=ink*0.5+4;
+  const bx=bb.x-pad, by=bb.y-pad, bw=bb.width+pad*2, bh=bb.height+pad*2;
+  const H=Math.round(W*bh/bw);
+  const ix=x0+wSl+wI/2, iy=y-size*0.58;
+  document.getElementById('out').innerHTML=`<svg xmlns="${ns}" width="${W}" height="${H}" viewBox="${bx} ${by} ${bw} ${bh}">
+   <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${LITE}"/><stop offset=".45" stop-color="${BODY}"/><stop offset="1" stop-color="${SHADE}"/></linearGradient></defs>
+   <text x="${x0}" y="${y}" font-family="Fredoka" font-weight="700" font-size="${size}" fill="none" stroke="${INK}" stroke-width="${ink}" stroke-linejoin="round">SlımeEscape</text>
+   <text x="${x0}" y="${y}" font-family="Fredoka" font-weight="700" font-size="${size}" fill="url(#g)">SlımeEscape</text></svg>`;
+  document.getElementById('m').textContent=JSON.stringify({W:W,H:H,dotU:(ix-bx)/bw,dotV:(iy-by)/bh,palR:17/bh,ink:ink/bh});
+}
+document.fonts.load('700 150px Fredoka').then(go);
+</script></body></html>

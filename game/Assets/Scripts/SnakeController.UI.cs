@@ -922,6 +922,29 @@ namespace SlimeEscape
 
         }
 
+        /// (10-18 시안 D) 로고의 i 점 자리에 앉은 친구 — 숨 쉬고 · 깜빡이고 · 가끔 통 뛴다
+        void LogoFriend(Rect logoR, float fade)
+        {
+            if (Event.current != null && Event.current.type != EventType.Repaint) return;
+            float t = Time.unscaledTime;
+            float R = LogoArt.FriendR * logoR.height;
+            float cx = logoR.x + LogoArt.FriendU * logoR.width;
+            float bottom = logoR.y + LogoArt.FriendV * logoR.height;
+            //  5.2초마다 한 번 뛴다 (0.5초)
+            float hp = Mathf.Repeat(t, 5.2f) / 0.5f;
+            float hop = 0f, sq = 0.035f * Mathf.Sin(t * 2.2f), sway = 0f;
+            if (hp < 1f)
+            {
+                hop = Mathf.Sin(hp * Mathf.PI) * R * 1.3f;
+                sway = 9f * Mathf.Cos(hp * Mathf.PI);     // 오를 때 장식이 뒤로 · 내릴 때 앞으로
+                if (hp < 0.12f) sq = 0.18f * (1f - hp / 0.12f);
+            }
+            else if (hp < 1.4f) sq = 0.20f * (1f - (hp - 1f) / 0.4f);   // 내려앉으며 눌림
+            bool blink = Mathf.Repeat(t + 1.3f, 3.7f) < 0.13f;
+            float look = Mathf.Sin(t * 0.4f) > 0.6f ? 1f : (Mathf.Sin(t * 0.4f) < -0.6f ? -1f : 0f);
+            PalDraw(cx, bottom - hop, R, FriendTints[0], "leaf", sq, look, blink, 0.96f * fade, sway);
+        }
+
         void TitleStage(float w, float h)
         {
             //  🔴 왼쪽 아래에 **진짜 플레이어 캐릭터**가 돈다 (09-04 사장님, 시안 2).
@@ -1053,6 +1076,7 @@ namespace SlimeEscape
             var logoR = new Rect(w * 0.5f - logoW * 0.5f, ly, logoW, logoH);
             Shape(logoR, new Color(1, 1, 1, 0.96f * fade), LogoArt.Get());
             LogoLife(logoR, 0.96f * fade);
+            if (LogoArt.HasFriend) LogoFriend(logoR, fade);
 
             //  ---- 고를 것 : 오른쪽 ----
             float rowH = Mathf.Clamp(h * 0.085f, 38f, 64f);
