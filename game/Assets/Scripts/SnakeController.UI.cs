@@ -273,12 +273,13 @@ namespace SlimeEscape
             //  빛은 굴이 깊을수록 작고 어둡다 — 마지막 굴로 갈수록 출구가 가까워진다
             float light = Mathf.Clamp01(((_menuCh - 1) + (_menuPage + 1f) / pages) / Mathf.Max(1, maxCh));
             {
-                var path = new List<Vector2>();
-                for (int k = 0; k < MenuPer; k++) path.Add(new Vector2(pos[k].x, pos[k].y + ledH * 0.3f));
-                float up = ledW * 1.25f, down = ledW * 0.62f;
-                if (tall) { up = w * 0.30f; down = w * 0.30f; }
+                //  선반마다 차지하는 자리(별 · 친구 · 슬라임 포함) — 굴은 이걸 피해서 판다 (선반이 바닥에 안 닿게)
+                var occ = new List<Rect>();
+                for (int k = 0; k < MenuPer; k++)
+                    occ.Add(new Rect(pos[k].x - ledW * 0.5f, pos[k].y - ledH * 2.4f, ledW, ledH * 3.4f));
+                float gapC = tall ? w * 0.05f : ledW * 0.45f, gapF = tall ? w * 0.05f : ledW * 0.42f;
                 string key = (int)w + "x" + (int)h + ":" + _menuCh + ":" + _menuPage;
-                var tex = TunnelTex((int)w, (int)h, path, up, down, light, tall, key);
+                var tex = TunnelTex((int)w, (int)h, occ, gapC, gapF, light, tall, key);
                 GUI.DrawTexture(new Rect(0, 0, w, h), tex);
             }
 
@@ -356,7 +357,11 @@ namespace SlimeEscape
                     string ss = "";
                     for (int q = 0; q < 3; q++) ss += q < s ? "★" : "☆";
                     //  🔴 정리: **별은 선반 위에 떠 있고, 친구 · 슬라임은 선반 위에 서 있다** (10-18 화면 — 별 · 친구 · 슬라임이 서로 가렸다)
-                    StarText(new Rect(r.x, r.y - ledH * 2.15f, r.width, ledH), ss, starS, Color.white, false, true);
+                    //  ⚠️ 세로 폰은 선반 사이가 좁아 2.15 높이면 별이 **위 선반 쪽에** 떠 어느 판 별인지 헷갈렸다 —
+                    //     선반 바로 위 왼쪽에 붙이고(친구는 오른쪽 끝), 지금 할 판만 슬라임 위로 올린다
+                    var srR = new Rect(r.x, r.y - ledH * 2.15f, r.width, ledH);
+                    if (tall) srR = new Rect(r.x, r.y - ledH * 1.05f - (first + k == nowAt ? ledW * 0.30f : 0f), r.width * 0.66f, ledH * 0.95f);
+                    StarText(srR, ss, starS, Color.white, false, true);
                     if (HasFriend(li))
                         NodeFriend(new Rect(r.xMax - ledW * 0.36f, r.y - ledW * 0.27f, ledW * 0.30f, ledW * 0.30f),
                                    _recs.TryGetValue(d.id, out int frec) && frec < StarBit, li);

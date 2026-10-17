@@ -7,133 +7,174 @@ namespace SlimeEscape
     //     판 고르기 = 바위 선반 계단. 그 계단에 **바짝 붙은 좁은 굴**이 오른쪽 위 출구 빛까지 이어진다.
     //     사장님 그림: 천장 · 바닥(빨간 선)이 계단을 그대로 따라간다 — "스테이지에 딱 붙어서 굴을 가는 느낌".
     //     ⛔ 시안의 **뾰족한 삼각형 고드름은 쓰지 않는다** (사장님: "실 게임에 넣을땐 삼각형 저렇게 하지말구").
-    //        벽은 둥글게 불룩한 바위 덩어리로만 — 판 · 로비의 말랑한 그림체와 맞춘다.
     //     매 프레임 칠하지 않는다 — 화면 크기 · 굴 · 쪽이 바뀔 때만 한 장 굽는다.
+    //
+    //  🔴 (10-18 두 번째 · 사장님 화면 피드백)
+    //     ① 선반이 **바닥에 닿지 않게** — 바닥은 가운데 줄이 아니라 **이웃 선반 중 가장 낮은 것** 아래로 판다
+    //     ② 굴에서 **멀어질수록 바위가 어두워진다** (화면 구석이 밝은 회색으로 떠 있었다)
+    //     ③ 바닥 품질 — 반타원 혹을 Max 로 겹치니 혹 사이에 **각진 홈 · 세로줄**이 생겼다 → 부드러운 창(cos²)을 **더한다**.
+    //        큰 화면에서 1280 으로 줄여 구워 늘리니 테가 **점선처럼** 거칠었다 → 2048 까지 그대로 굽는다
+    //     ④ 빛은 **굴 안(길)에만** — 바위 전체를 밝히던 넓은 빛을 뺐다
+    //     ⑤ 처음 굴은 **아주 어둡게** — 빛은 뒤 굴로 갈수록 커진다
     public partial class SnakeController
     {
         Texture2D _tunTex;
         string _tunKey;
 
         /// <summary>
-        /// 터널 배경 한 장. path = 선반 자리(화면 좌표, 아래에서 위로 가는 순서), up/down = 천장 · 바닥이
-        /// 선반에서 떨어진 거리(화면 px), light = 출구 빛 세기 0~1 (깊은 굴 0 → 마지막 굴 1).
+        /// 터널 배경 한 장. occ = 선반마다 **차지하는 자리**(별 · 친구 · 슬라임 포함, 화면 좌표, 아래 → 위 순서).
+        /// 천장은 그 위로 gapC, 바닥은 그 아래로 gapF 만큼 떨어진다. light = 출구 빛 0~1.
         /// 세로 화면이면 굴이 **아래에서 위로** 간다 (왼쪽 벽 = 천장 자리, 오른쪽 벽 = 바닥 자리).
         /// </summary>
-        Texture2D TunnelTex(int w, int h, IList<Vector2> path, float up, float down, float light, bool tall, string key)
+        Texture2D TunnelTex(int w, int h, IList<Rect> occ, float gapC, float gapF, float light, bool tall, string key)
         {
             if (_tunTex != null && _tunKey == key) return _tunTex;
-            //  너무 크면 줄여 굽는다 (그리는 쪽이 늘인다) — 1280 이면 충분히 매끄럽다
-            float sc = Mathf.Min(1f, 1280f / Mathf.Max(w, h));
+            float sc = Mathf.Min(1f, 2048f / Mathf.Max(w, h));
             int W = Mathf.Max(8, Mathf.RoundToInt(w * sc)), H = Mathf.Max(8, Mathf.RoundToInt(h * sc));
-            //  세로면 축을 바꿔 가로처럼 굽는다: along = 위로 간 거리, across = x
-            int A = tall ? H : W, B = tall ? W : H;
-            var P = new List<Vector2>();
-            foreach (var p in path) P.Add(tall ? new Vector2((h - p.y) * sc, p.x * sc) : new Vector2(p.x * sc, p.y * sc));
-            up *= sc; down *= sc;
-            //  지그재그를 편다 (이웃 평균) · 양 끝을 화면 밖까지 늘린다
-            var C = new List<Vector2>();
-            for (int i = 0; i < P.Count; i++)
+            int A = tall ? H : W, B = tall ? W : H;                 // along · across (그림 화소)
+            //  선반 자리를 along/across 로: 가로 = (x, y), 세로 = (위로 간 거리, x)
+            int m = occ.Count;
+            var al = new float[m]; var lo = new float[m]; var hi = new float[m];
+            for (int i = 0; i < m; i++)
             {
-                var a = P[Mathf.Max(0, i - 1)]; var c = P[Mathf.Min(P.Count - 1, i + 1)];
-                C.Add(new Vector2(P[i].x, (a.y + P[i].y * 2f + c.y) * 0.25f));
+                var r = occ[i];
+                if (tall) { al[i] = (h - r.center.y) * sc; lo[i] = r.xMin * sc; hi[i] = r.xMax * sc; }
+                else { al[i] = r.center.x * sc; lo[i] = r.yMin * sc; hi[i] = r.yMax * sc; }
             }
-            if (C.Count == 1) C.Add(C[0] + new Vector2(A * 0.2f, -B * 0.1f));
-            var d0 = C[0] - C[1]; var dn = C[C.Count - 1] - C[C.Count - 2];
-            C.Insert(0, C[0] + d0 * 1.6f + new Vector2(-A, 0) * 0f);
-            C.Add(C[C.Count - 1] + dn * 2.2f);
-            //  화면 끝까지 닿게 한 번 더
-            C.Insert(0, new Vector2(-A * 0.2f, C[0].y + (C[0].y - C[1].y) * 0.0f));
-            C.Add(new Vector2(A * 1.2f, C[C.Count - 1].y + Mathf.Min(0f, dn.y) * 1.5f));
+            gapC *= sc; gapF *= sc;
+            //  천장 줄 = 이웃 셋 중 가장 위(작은 값) − gapC · 바닥 줄 = 이웃 셋 중 가장 아래 + gapF
+            var X = new List<float>(); var CY = new List<float>(); var FY = new List<float>();
+            for (int i = 0; i < m; i++)
+            {
+                float cmin = lo[i], fmax = hi[i];
+                for (int j = Mathf.Max(0, i - 1); j <= Mathf.Min(m - 1, i + 1); j++) { cmin = Mathf.Min(cmin, lo[j]); fmax = Mathf.Max(fmax, hi[j]); }
+                X.Add(al[i]); CY.Add(cmin - gapC); FY.Add(fmax + gapF);
+            }
+            //  양 끝을 화면 밖까지 — 처음 · 끝 기울기 그대로
+            if (m >= 2)
+            {
+                float dx0 = X[1] - X[0], dc0 = CY[1] - CY[0], df0 = FY[1] - FY[0];
+                float k0 = (X[0] + A * 0.25f) / Mathf.Max(1f, dx0);
+                X.Insert(0, -A * 0.25f); CY.Insert(0, CY[0] - dc0 * k0); FY.Insert(0, FY[0] - df0 * k0);
+                int L = X.Count - 1;
+                float dx1 = X[L] - X[L - 1], dc1 = CY[L] - CY[L - 1], df1 = FY[L] - FY[L - 1];
+                float k1 = (A * 1.25f - X[L]) / Mathf.Max(1f, dx1);
+                X.Add(A * 1.25f); CY.Add(CY[L] + dc1 * k1 * 0.7f); FY.Add(FY[L] + df1 * k1 * 0.7f);
+            }
 
             float u0 = Mathf.Max(A, B) / 48f;            // 시안의 s (화면 폭 기준 한 칸)
-            //  둥근 혹 — 천장은 아래로, 바닥은 위로 불룩. 반타원이라 끝이 뾰족하지 않다
-            var rng = new System.Random(_menuCh * 131 + 7);
-            int nb = Mathf.Max(6, A / Mathf.Max(8, (int)(u0 * 3.2f)));
-            var cx = new float[nb]; var cw = new float[nb]; var ca = new float[nb];
-            var fx = new float[nb]; var fw = new float[nb]; var fa = new float[nb];
-            for (int i = 0; i < nb; i++)
+            //  둥근 혹 — 부드러운 창(cos²)을 **더한다** (Max 로 겹치면 혹 사이에 각이 섰다)
+            var rng = new System.Random(_menuCh * 131 + _menuPage * 17 + 7);
+            int nb = Mathf.Max(8, Mathf.RoundToInt(A / (u0 * 2.6f)));
+            var bx = new float[nb * 2]; var bw = new float[nb * 2]; var ba = new float[nb * 2];
+            for (int i = 0; i < nb * 2; i++)
             {
-                cx[i] = (i + (float)rng.NextDouble()) / nb * A; cw[i] = u0 * (1.0f + (float)rng.NextDouble() * 1.4f); ca[i] = u0 * (0.3f + (float)rng.NextDouble() * 0.9f);
-                fx[i] = (i + (float)rng.NextDouble()) / nb * A; fw[i] = u0 * (1.2f + (float)rng.NextDouble() * 1.6f); fa[i] = u0 * (0.2f + (float)rng.NextDouble() * 0.5f);
+                bool c = i < nb;
+                bx[i] = ((i % nb) + (float)rng.NextDouble()) / nb * A;
+                bw[i] = u0 * (c ? 1.6f + (float)rng.NextDouble() * 1.8f : 1.8f + (float)rng.NextDouble() * 2.0f);
+                ba[i] = u0 * (c ? 0.25f + (float)rng.NextDouble() * 0.6f : 0.15f + (float)rng.NextDouble() * 0.35f);
             }
-            var ceil = new float[A]; var flo = new float[A]; var mid = new float[A];
+            var ceil = new float[A]; var flo = new float[A];
             int seg = 0;
             for (int x = 0; x < A; x++)
             {
-                while (seg + 2 < C.Count && x > C[seg + 1].x) seg++;
-                var p0 = C[seg]; var p1 = C[seg + 1];
-                float t = Mathf.Clamp01((x - p0.x) / Mathf.Max(1f, p1.x - p0.x));
+                while (seg + 2 < X.Count && x > X[seg + 1]) seg++;
+                float t = Mathf.Clamp01((x - X[seg]) / Mathf.Max(1f, X[seg + 1] - X[seg]));
                 float e = t * t * (3f - 2f * t);
-                float cy = Mathf.Lerp(p0.y, p1.y, e);
-                float wave = Mathf.Sin(x * 0.011f + _menuCh) * u0 * 0.35f + Mathf.Sin(x * 0.027f + 1.7f) * u0 * 0.2f;
+                float cy = Mathf.Lerp(CY[seg], CY[seg + 1], e), fy = Mathf.Lerp(FY[seg], FY[seg + 1], e);
                 float bc = 0f, bf = 0f;
-                for (int i = 0; i < nb; i++)
+                for (int i = 0; i < nb * 2; i++)
                 {
-                    float dc = (x - cx[i]) / cw[i]; if (dc > -1f && dc < 1f) bc = Mathf.Max(bc, ca[i] * Mathf.Sqrt(1f - dc * dc));
-                    float df = (x - fx[i]) / fw[i]; if (df > -1f && df < 1f) bf = Mathf.Max(bf, fa[i] * Mathf.Sqrt(1f - df * df));
+                    float d = (x - bx[i]) / bw[i];
+                    if (d <= -1f || d >= 1f) continue;
+                    float win = Mathf.Cos(d * Mathf.PI * 0.5f); win *= win;
+                    if (i < nb) bc += ba[i] * win; else bf += ba[i] * win;
                 }
-                mid[x] = cy;
-                ceil[x] = cy - up + wave + bc;
-                flo[x] = cy + down + wave * 0.6f - bf;
+                float wave = Mathf.Sin(x * 0.009f + _menuCh) * u0 * 0.30f;
+                ceil[x] = cy + wave + bc;          // 천장 혹은 아래로 불룩
+                flo[x] = fy + wave * 0.5f - bf;    // 바닥 혹은 위로 불룩 (선반엔 안 닿게 gapF 가 받는다)
             }
-            //  출구 — 길 끝 (가로: 오른쪽 끝 · 세로: 위 끝)
-            float ex = A - 1, ey = mid[A - 1] - u0 * 0.8f;
-            float lightR = u0 * (3.2f + light * 5f) * 3.6f;
+            //  🔴 어두워지는 거리는 **부드럽게 편 벽**으로 잰다 — 혹마다 거리가 툭툭 바뀌어 바위에 세로 얼룩이 졌다
+            var ceilS = new float[A]; var floS = new float[A];
+            {
+                int rad = Mathf.Max(2, (int)(u0 * 4f));
+                float sumC = 0f, sumF = 0f; int cnt = 0;
+                for (int x = -rad; x < A + rad; x++)
+                {
+                    int add = x + rad, rem = x - rad - 1;
+                    if (add >= 0 && add < A) { sumC += ceil[add]; sumF += flo[add]; cnt++; }
+                    if (rem >= 0 && rem < A) { sumC -= ceil[rem]; sumF -= flo[rem]; cnt--; }
+                    if (x >= 0 && x < A && cnt > 0) { ceilS[x] = sumC / cnt; floS[x] = sumF / cnt; }
+                }
+            }
+            //  출구 — 길 끝 (가로: 오른쪽 끝 · 세로: 위 끝), 굴 가운데 높이
+            float ex = A - 1, ey = (ceil[A - 1] + flo[A - 1]) * 0.5f;
+            float lightR = u0 * (5f + light * 16f);
+            float lightA = 0.25f + 0.75f * light;
 
-            var bg = BgCol;
-            Color32 ink = InkCol;
-            Color inDeep = new Color32(0x04, 0x05, 0x06, 0xff), inMid = new Color32(0x0e, 0x13, 0x16, 0xff);
-            Color inEnd = Color.Lerp(new Color32(0x1c, 0x25, 0x2b, 0xff), new Color32(0x6a, 0x77, 0x7c, 0xff), light);
-            //  ⚠️ 시안 색(#1f282d)으로는 출구 빛을 받아 **뿌옇게** 떴다 (10-18 화면) — 더 어둡게
-            Color rockTop = new Color32(0x15, 0x1b, 0x1f, 0xff), rockBot = new Color32(0x19, 0x20, 0x24, 0xff);
-            Color lip = new Color32(0x3a, 0x46, 0x4c, 0xff);
-            Color warm = new Color(1f, 0.96f, 0.86f);
-            float inkW = Mathf.Max(1.5f, u0 * 0.16f);
+            Color ink = InkCol;
+            //  🔴 굴 속은 **아주 어둡게** 시작한다 (사장님: "엄청 어두운 상태로 시작이 맞는듯")
+            Color inDeep = new Color32(0x02, 0x03, 0x04, 0xff), inMid = new Color32(0x08, 0x0b, 0x0d, 0xff);
+            Color inEnd = Color.Lerp(new Color32(0x10, 0x15, 0x18, 0xff), new Color32(0x4a, 0x55, 0x5a, 0xff), light);
+            Color rockTop = new Color32(0x15, 0x1b, 0x1f, 0xff), rockBot = new Color32(0x18, 0x1f, 0x23, 0xff);
+            Color lip = new Color32(0x2a, 0x33, 0x38, 0xff);
+            Color warm = new Color(1f, 0.95f, 0.84f);
+            float inkW = Mathf.Max(1.5f, u0 * 0.14f);
+            float far = u0 * 9f;                      // 이만큼 멀어지면 바위가 거의 까맣다
 
             var px = new Color32[W * H];
-            for (int b = 0; b < B; b++)
-                for (int a = 0; a < A; a++)
+            for (int a = 0; a < A; a++)
+            {
+                float yc = ceil[a], yf = flo[a];
+                //  기울기만큼 거리를 맞춘다 (세로 거리로 재면 비탈에서 테가 얇고 거칠다)
+                float sc0 = a + 1 < A ? ceil[a + 1] - ceil[a] : (a > 0 ? ceil[a] - ceil[a - 1] : 0f);
+                float sf0 = a + 1 < A ? flo[a + 1] - flo[a] : (a > 0 ? flo[a] - flo[a - 1] : 0f);
+                float kc = 1f / Mathf.Sqrt(1f + sc0 * sc0), kf = 1f / Mathf.Sqrt(1f + sf0 * sf0);
+                float tt = Mathf.Clamp01(a / (float)A);
+                Color inside = tt < 0.7f ? Color.Lerp(inDeep, inMid, tt / 0.7f) : Color.Lerp(inMid, inEnd, (tt - 0.7f) / 0.3f);
+                for (int b = 0; b < B; b++)
                 {
-                    float yc = ceil[a], yf = flo[a];
-                    //  기울기만큼 테 두께를 맞춘다 (세로 거리로 재면 비탈에서 얇아진다)
-                    float sl = a + 1 < A ? (ceil[a + 1] - ceil[a]) : 0f;
-                    float kc = 1f / Mathf.Sqrt(1f + sl * sl);
-                    float sl2 = a + 1 < A ? (flo[a + 1] - flo[a]) : 0f;
-                    float kf = 1f / Mathf.Sqrt(1f + sl2 * sl2);
                     float dC = (b - yc) * kc, dF = (yf - b) * kf;
                     Color c;
+                    float glowIn = 0f;
                     if (dC > 0f && dF > 0f)
                     {
-                        //  굴 속 — 깊은 쪽(시작)은 어둡고 출구 쪽은 밝다
-                        float tt = Mathf.Clamp01(a / (float)A);
-                        c = tt < 0.65f ? Color.Lerp(inDeep, inMid, tt / 0.65f) : Color.Lerp(inMid, inEnd, (tt - 0.65f) / 0.35f);
+                        c = inside;
+                        //  출구 빛 — **굴 안에만**
+                        float dx = a - ex, dy = b - ey;
+                        float g = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy) / lightR);
+                        glowIn = g * g * lightA;
                     }
                     else
                     {
                         bool top = dC <= 0f;
+                        float out0 = top ? -dC : -dF;
+                        float outS = top ? (ceilS[a] - b) : (b - floS[a]);   // 편 벽에서 잰 거리 (어두워지기용)
                         c = top ? rockTop : rockBot;
-                        //  바위 속 덩어리 무늬 — 낮은 주파수 둘을 겹쳐 얼룩
-                        float n = Mathf.Sin(a * 0.021f + b * 0.013f + _menuCh) * Mathf.Sin(a * 0.009f - b * 0.024f + 2.1f);
-                        c *= 1f + 0.10f * Mathf.Clamp(n * 2f, -1f, 1f);
-                        //  바닥 윗면 — 밝은 턱 (로비 선반 윗면과 같은 색)
-                        if (!top && -dF < u0 * 0.30f) c = Color.Lerp(c, lip, 0.9f);
+                        float n = Mathf.Sin(a * 0.013f + b * 0.009f + _menuCh) * Mathf.Sin(a * 0.006f - b * 0.015f + 2.1f);
+                        c *= 1f + 0.05f * n;
+                        //  바닥 윗면 — 굴에 닿는 얇은 턱 (부드럽게 사라진다)
+                        if (!top) c = Color.Lerp(c, lip, Mathf.Clamp01(1f - out0 / (u0 * 0.35f)) * 0.85f);
+                        //  🔴 굴에서 멀어질수록 어둡게 — 화면 구석은 거의 까맣다
+                        float fade = Mathf.Clamp01(Mathf.Max(0f, outS) / far);
+                        c *= Mathf.Lerp(1f, 0.18f, fade * fade * (3f - 2f * fade));
+                        //  출구 가까운 바위 가장자리만 살짝 비친다
+                        float dx = a - ex, dy = b - ey;
+                        float g = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy) / (lightR * 0.8f));
+                        glowIn = g * g * lightA * 0.35f * Mathf.Clamp01(1f - out0 / (u0 * 1.5f));
                     }
-                    //  검은 테
+                    //  검은 테 — 1px 남짓 부드럽게
                     float ed = Mathf.Min(Mathf.Abs(dC), Mathf.Abs(dF));
-                    if (ed < inkW) c = Color.Lerp(ink, c, Mathf.Clamp01(ed - inkW + 1f));
-                    //  출구 빛 — 굴 벽까지 은은히
-                    float dx = a - ex, dy = b - ey;
-                    float dl = Mathf.Sqrt(dx * dx + dy * dy);
-                    float g = Mathf.Clamp01(1f - dl / lightR);
-                    g = g * g * (0.55f + 0.45f * light);
-                    float g2 = Mathf.Clamp01(1f - dl / (Mathf.Max(A, B) * 0.5f)) * 0.07f;
-                    c = Color.Lerp(c, warm, Mathf.Clamp01(g * 1.1f + g2));
+                    float ik = Mathf.Clamp01((ed - (inkW - 0.8f)) / 1.6f);
+                    c = Color.Lerp(ink, c, ik);
+                    c = Color.Lerp(c, warm, glowIn);
                     c.a = 1f;
-                    int X, Y;
-                    if (tall) { X = b; Y = a; }               // across = x, along = 위로 (아래가 0)
-                    else { X = a; Y = H - 1 - b; }            // 텍스처는 아래 줄이 0
-                    if (X >= 0 && X < W && Y >= 0 && Y < H) px[Y * W + X] = c;
+                    int PX, PY;
+                    if (tall) { PX = b; PY = a; }
+                    else { PX = a; PY = H - 1 - b; }
+                    if (PX >= 0 && PX < W && PY >= 0 && PY < H) px[PY * W + PX] = c;
                 }
+            }
             if (_tunTex == null || _tunTex.width != W || _tunTex.height != H)
             {
                 if (_tunTex != null) Destroy(_tunTex);
