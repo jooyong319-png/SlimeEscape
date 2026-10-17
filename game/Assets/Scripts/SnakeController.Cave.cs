@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SlimeEscape
@@ -153,17 +154,32 @@ namespace SlimeEscape
             //  글자는 덮개보다 **먼저** 사라진다 — 같이 옅어지면 걷히는 동안 글자가 판 위에 겹쳐 남는다
             float ta = a * a * a * a;   // 걷힐 때 판 위에 글자 자국이 남지 않게 더 빨리
             Shape(new Rect(0, 0, w, h), cover, Solid(Color.white));
+            //  🔴 (10-18 다듬기 루프 1) 단색 덮개 위 가는 글자 → **판 고르기와 같은 좁은 굴 + 출구 빛** 위에
+            //     메뉴와 같은 굵은 글자 + 테. 빛은 뒤 굴일수록 크다 — 굴을 넘을 때 "출구에 가까워졌다"가 보인다
+            if (Event.current == null || Event.current.type == EventType.Repaint)
+            {
+                var occ = new List<Rect>();
+                for (int k = 0; k < 10; k++)
+                {
+                    float tt = k / 9f;
+                    float cx = w * 0.10f + tt * w * 0.80f, cy = h * 0.78f - tt * h * 0.46f;
+                    occ.Add(new Rect(cx - h * 0.03f, cy - h * 0.05f, h * 0.06f, h * 0.10f));
+                }
+                float light = Mathf.Clamp01((_caveShown - 0.5f) / Mathf.Max(1, MaxChapter()));
+                var tun = TunnelTex((int)w, (int)h, occ, h * 0.09f, h * 0.09f, light, false, "cave:" + (int)w + "x" + (int)h + ":" + _caveShown);
+                GUI.color = new Color(1f, 1f, 1f, a);
+                GUI.DrawTexture(new Rect(0, 0, w, h), tun);
+                GUI.color = Color.white;
+            }
             y = h * 0.40f + rise;
 
-            var big = new GUIStyle(_sBig) { fontSize = Px(Mathf.Clamp(h * 0.075f, 26f, 58f)) };
-            big.normal.textColor = new Color(1f, 1f, 1f, 0.92f * ta);
-            GUI.Label(new Rect(0, y, w, h * 0.11f), "제 " + _caveShown + " 굴", big);
-
-            var sub = new GUIStyle(_sMid) { fontSize = Px(Mathf.Clamp(h * 0.030f, 13f, 22f)) };
-            sub.normal.textColor = new Color(1f, 1f, 1f, 0.55f * ta);
+            var big = new GUIStyle(_sBig) { fontSize = Px(Mathf.Clamp(h * 0.095f, 30f, 72f)) };
+            var sub = new GUIStyle(_sMid) { fontSize = Px(Mathf.Clamp(h * 0.040f, 15f, 30f)) };
+            if (_menuFont != null) { big.font = _menuFont; sub.font = _menuFont; }
             string name = _caveShown >= 1 && _caveShown <= CaveNames.Length
                         ? CaveNames[_caveShown - 1] : "";
-            GUI.Label(new Rect(0, y + h * 0.095f, w, h * 0.06f), name, sub);
+            InkText(new Rect(0, y, w, h * 0.12f), "제 " + _caveShown + " 굴", big, new Color(0.90f, 0.93f, 0.91f, ta), ta);
+            InkText(new Rect(0, y + h * 0.115f, w, h * 0.07f), name, sub, new Color(0.72f, 0.77f, 0.76f, ta), ta);
         }
 
         /// <summary>
