@@ -1651,6 +1651,8 @@ namespace SlimeEscape
             //     ⚠️ 칸이 많으면(14 넘게) 점 대신 「채움 n/m」 글로 줄인다 — 알약이 화면을 가로지른다.
             {
                 var st = new GUIStyle(_sSmall) { alignment = TextAnchor.MiddleLeft };
+                //  (10-18 다듬기 루프 6) 메뉴 · 이름표와 같은 둥근 글꼴로 맞춘다 — 작아서 테는 안 두르고 밝기만 올린다
+                if (_menuFont != null) { st.font = _menuFont; st.fontSize = Px(14f * _uiScale); SetTextCol(st, new Color(0.86f, 0.90f, 0.89f, 0.92f)); }
                 float ph = Mathf.Max(24f, 26f * _uiScale), pad = 12f * _uiScale, gapX = 10f * _uiScale;
                 float dot = Mathf.Max(7f, 9f * _uiScale), dg = 5f * _uiScale;
                 bool useDots = need <= 14;
@@ -1729,7 +1731,9 @@ namespace SlimeEscape
 
             if (_won)
             {
-                GUI.Label(new Rect(0, h - 40, w, 24), "문이 열렸다", _sMid);
+                var ws = new GUIStyle(_sMid);
+                if (_menuFont != null) { ws.font = _menuFont; ws.fontSize = Px(18f * _uiScale); }
+                InkText(new Rect(0, h - 44f * _uiScale, w, 28f * _uiScale), "문이 열렸다", ws, new Color(0.90f, 0.93f, 0.91f, 1f), 1f);
             }
             else
             {
