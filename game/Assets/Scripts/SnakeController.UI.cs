@@ -233,170 +233,139 @@ namespace SlimeEscape
         /// </summary>
         void Menu(float w, float h)
         {
-            // 🔴 격자 버튼이 아니라 **길로 이어진 지도**다. 판이 늘어선 게 아니라
-            //    한 굴을 따라 내려가는 것처럼 보여야 "다음 하나만 더"가 생긴다.
-            //  🔴 **굴 하나씩** 보여준다 (09-12). 40판을 한 지도에 뿌리면 마디가 잘아지고
-            //     어디서 굴이 바뀌는지가 안 보였다. 아래 i 는 이 굴 안의 자리, idx[i] 가 판 번호다.
-            if (_menuCh <= 0) _menuCh = ChapterOf(Def);
-            //  지도도 **보고 있는 굴의 색**으로 칠한다 — 넘길 때 굴이 바뀐 게 보인다.
+            //  🔴 (10-18 사장님 시안 D + 그림) **바위 선반 계단 + 계단에 붙은 좁은 굴**.
+            //     판 하나 = 로비와 같은 바위 선반 하나. 슬라임이 선반을 통통 뛰어 오른쪽 위 출구 빛 쪽으로 올라간다.
+            //     한 화면에 10판씩 — 양옆 단추(← →)로 넘기고, 쪽 끝에서 넘기면 다음 굴로 간다.
+            //     ⛔ 옛 판 고르기(점선 길 지도 · 왼쪽 굴 깊이 막대 · 위아래 굴 알약)는 걷어냈다 — 되살리려면 이 커밋의 앞 판.
+            if (_menuCh <= 0) { _menuCh = ChapterOf(Def); _menuPage = -1; }
             var cave = CaveOf(_menuCh);
             GUI.DrawTexture(new Rect(0, 0, w, h), Solid(cave.bg));
-            //  🔴 단색 한 겹이라 허전했다 (09-16 사장님) — 굴 벽과 흘러내리는 슬라임을 깐다.
-            //     굴을 넘기면 배경 그림도 같이 바뀐다 (굴마다 늘 같은 그림이다).
-            CaveBackdrop(new Rect(0, 0, w, h), _menuCh);
             var idx = new List<int>();
             for (int i = 0; i < _set.levels.Length; i++)
                 if (ChapterOf(_set.levels[i]) == _menuCh) idx.Add(i);
             int n = idx.Count;
             if (n == 0) { _menuCh = ChapterOf(Def); return; }
-            float pad = 46f * _uiScale;
-            //  🔴 아래 여백을 넉넉히 — 52 였을 때 안내 글이 「설명」 단추와 **겹쳤다** (09-12 세로 폰 화면).
-            //     폰에서는 글자가 커져서 두 줄이 한 자리에 앉는다. 글은 단추 **위**에 온다.
-            float top = 78f * _uiScale, bot = 84f * _uiScale;
-            //  🔴 (10-09 디테일 루프 4) 위로 가는 단추 자리를 **따로 비운다** — 「∧」가 마디 첫 줄 사이에
-            //     끼어 마디인지 단추인지 헷갈렸다. 띠 끝 + 단추 높이만큼 목록을 내린다.
-            {
-                float barEnd0 = pad + Mathf.Clamp(h * 0.052f, 30f, 44f);
-                float ah0 = Mathf.Max(26f, pad * 0.8f);
-                top = Mathf.Max(top, barEnd0 + ah0 + 14f * _uiScale);
-            }
-            int maxCols = Mathf.Clamp(Mathf.FloorToInt((w - pad * 2f) / (86f * _uiScale)), 3, 6);
-            int rows = Mathf.CeilToInt(n / (float)maxCols);
-            //  🔴 줄을 **고르게** 나눈다 — 7판을 6칸에 넣으니 윗줄 6 · 아랫줄 1 이 되어
-            //     마디 하나가 오른쪽 아래에 외톨이로 떨어지고 화면 아래 절반이 비었다 (09-13 화면).
-            int cols = Mathf.CeilToInt(n / (float)rows);
+            int pages = Mathf.Max(1, Mathf.CeilToInt(n / (float)MenuPer));
+            //  -1 = 지금 할 판이 있는 쪽 · 큰 값 = 마지막 쪽 (앞 굴로 넘어왔을 때)
+            if (_menuPage < 0) { int at0 = idx.IndexOf(NextUncleared()); _menuPage = at0 >= 0 ? at0 / MenuPer : 0; }
+            _menuPage = Mathf.Clamp(_menuPage, 0, pages - 1);
+            int first = _menuPage * MenuPer, m = Mathf.Min(MenuPer, n - first);
+            int maxCh = MaxChapter();
+            bool tall = Tall(w, h);
 
-            float avail = h - top - bot;
-            float gx = (w - pad * 2f) / cols;
-            //  줄 사이도 **칸 폭만큼만** 벌린다. 높이를 다 나눠 쓰면 두 줄이 화면 위아래 끝으로 갈라진다.
-            float gy = Mathf.Min(avail / Mathf.Max(1, rows), gx * 1.15f);
-            float y0 = top + (avail - gy * rows) * 0.5f;   // 남는 높이는 위아래로 반씩
-            float node = Mathf.Clamp(Mathf.Min(gx, gy) * 0.62f, 34f, 76f);
-
-            // ---- 마디 자리: 뱀처럼 왼쪽→오른쪽→왼쪽으로 내려간다 ----
-            var pos = new Vector2[n];
-            for (int i = 0; i < n; i++)
+            // ---- 선반 자리: 왼쪽 아래 → 오른쪽 위 계단 (세로 폰은 아래 → 위 지그재그) ----
+            //  ⚠️ 가로 0.088 은 옆 선반과 거의 붙어 앞 판 친구가 다음 선반에 올라가 보였다 (10-18 화면) — 0.074
+            float ledW = tall ? Mathf.Clamp(w * 0.30f, 90f, 200f) : Mathf.Clamp(w * 0.074f, 62f, 150f);
+            float ledH = ledW * 0.30f;
+            var pos = new Vector2[MenuPer];
+            for (int k = 0; k < MenuPer; k++)
             {
-                int row = i / cols, col = i % cols;
-                if (row % 2 == 1) col = cols - 1 - col;          // 지그재그
-                // 손으로 놓은 것처럼 조금씩 흔든다 (판마다 늘 같은 값)
-                float j1 = (Hash(i * 7 + 3) - 0.5f) * gx * 0.20f;
-                float j2 = (Hash(i * 13 + 5) - 0.5f) * gy * 0.28f;
-                pos[i] = new Vector2(pad + gx * (col + 0.5f) + j1,
-                                     y0 + gy * (row + 0.5f) + j2);
+                float t = k / (float)(MenuPer - 1);
+                if (tall)
+                    pos[k] = new Vector2(w * (k % 2 == 0 ? 0.30f : 0.70f) + (Hash(k * 7 + 3) - 0.5f) * w * 0.06f,
+                                         h * 0.86f - t * h * 0.62f);
+                else
+                    pos[k] = new Vector2(w * 0.12f + t * w * 0.76f,
+                                         h * 0.80f - t * h * 0.46f - Mathf.Sin(t * Mathf.PI) * h * 0.04f + (k % 2 == 1 ? h * 0.04f : 0f));
             }
 
-            // ---- 길 — 점을 뿌려 굽은 오솔길처럼 ----
-            for (int i = 0; i + 1 < n; i++)
+            // ---- 굴 배경 — 계단에 바짝 붙은 좁은 굴, 끝에 출구 빛 ----
+            //  빛은 굴이 깊을수록 작고 어둡다 — 마지막 굴로 갈수록 출구가 가까워진다
+            float light = Mathf.Clamp01(((_menuCh - 1) + (_menuPage + 1f) / pages) / Mathf.Max(1, maxCh));
             {
-                Vector2 a = pos[i], b = pos[i + 1];
-                Vector2 mid = (a + b) * 0.5f;
-                Vector2 perp = new Vector2(-(b - a).y, (b - a).x).normalized;
-                float bow = (Hash(i * 31 + 11) - 0.5f) * Mathf.Min(70f, (b - a).magnitude * 0.45f);
-                Vector2 ctrl = mid + perp * bow;
-
-                bool walked = Unlocked(idx[i + 1]);
-                //  ⚠️ 옛 초록 굴 시절 색(0.62, 0.72, 0.66)이었다 — 초록은 슬라임만 (09-12). 무채색으로.
-                var col = walked ? new Color(0.70f, 0.72f, 0.75f, 0.55f)
-                                 : new Color(0.70f, 0.72f, 0.75f, 0.16f);
-                int dots = Mathf.Clamp(Mathf.RoundToInt((b - a).magnitude / (7f * _uiScale)), 4, 40);
-                float ds = Mathf.Max(2.5f, 3.4f * _uiScale);
-                for (int k = 1; k < dots; k++)
-                {
-                    float u = k / (float)dots;
-                    Vector2 p = (1 - u) * (1 - u) * a + 2 * (1 - u) * u * ctrl + u * u * b;
-                    GUI.color = col;
-                    GUI.DrawTexture(new Rect(p.x - ds * 0.5f, p.y - ds * 0.5f, ds, ds), Solid(Color.white));
-                }
-                GUI.color = Color.white;
+                var path = new List<Vector2>();
+                for (int k = 0; k < MenuPer; k++) path.Add(new Vector2(pos[k].x, pos[k].y + ledH * 0.3f));
+                float up = ledW * 1.25f, down = ledW * 0.62f;
+                if (tall) { up = w * 0.30f; down = w * 0.30f; }
+                string key = (int)w + "x" + (int)h + ":" + _menuCh + ":" + _menuPage;
+                var tex = TunnelTex((int)w, (int)h, path, up, down, light, tall, key);
+                GUI.DrawTexture(new Rect(0, 0, w, h), tex);
             }
 
-            // ---- 마디 ----
-            var numS = new GUIStyle(_sMid)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = Px(Mathf.Clamp(node * 0.36f, 11f, 26f)),
-            };
-            var starS = new GUIStyle(_sSmall)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = Px(Mathf.Clamp(node * 0.26f, 11f, 18f)),
-            };
-
-            //  (10-18 손맛) 지도를 열거나 굴을 넘기면 마디가 차례로 톡톡 튀어나온다
-            if (Time.frameCount - _menuFrame > 2 || _menuPopCh != _menuCh) { _menuOpenAt = Time.unscaledTime; _menuPopCh = _menuCh; }
-            _menuFrame = Time.frameCount;
+            // ---- 뛴 자국 — 선반 위에서 다음 선반 위로 둥근 호. 지나온 길은 슬라임 초록 ----
             int nowAt = idx.IndexOf(NextUncleared());
-            float popGap = Mathf.Min(0.035f, 0.6f / Mathf.Max(1, n));
+            for (int k = 0; k + 1 < m; k++)
+            {
+                Vector2 a = pos[k] + new Vector2(0f, -ledH * 0.9f), b = pos[k + 1] + new Vector2(0f, -ledH * 0.9f);
+                Vector2 ctrl = new Vector2((a.x + b.x) * 0.5f, Mathf.Min(a.y, b.y) - ledW * 0.55f);
+                int li = idx[first + k];
+                bool walked = Cleared(_set.levels[li].id);
+                var col = walked ? new Color(BodyCol.r, BodyCol.g, BodyCol.b, 0.80f) : new Color(0.86f, 0.89f, 0.90f, 0.30f);
+                int dots = Mathf.Clamp(Mathf.RoundToInt((b - a).magnitude / (9f * _uiScale)), 5, 30);
+                float ds = Mathf.Max(3f, ledW * (walked ? 0.055f : 0.040f));
+                for (int q = 1; q < dots; q++)
+                {
+                    float u = q / (float)dots;
+                    Vector2 p = (1 - u) * (1 - u) * a + 2 * (1 - u) * u * ctrl + u * u * b;
+                    Shape(new Rect(p.x - ds * 0.5f, p.y - ds * 0.5f, ds, ds), col, PixelSprites.Disc().texture);
+                }
+            }
+
+            // ---- 선반 ----
+            var numS = new GUIStyle(_sMid) { alignment = TextAnchor.MiddleCenter, fontSize = Px(Mathf.Clamp(ledH * 0.62f, 12f, 30f)) };
+            var starS = new GUIStyle(_sSmall) { alignment = TextAnchor.MiddleCenter, fontSize = Px(Mathf.Clamp(ledW * 0.17f, 11f, 24f)) };
+            //  (10-18 손맛) 쪽을 열거나 넘기면 선반이 차례로 톡톡 튀어나온다
+            int popKey = _menuCh * 1000 + _menuPage;
+            if (Time.frameCount - _menuFrame > 2 || _menuPopCh != popKey) { _menuOpenAt = Time.unscaledTime; _menuPopCh = popKey; }
+            _menuFrame = Time.frameCount;
+            const float popGap = 0.045f;
 
             int hover = -1;
-            for (int i = 0; i < n; i++)
+            for (int k = 0; k < m; k++)
             {
-                int li = idx[i];
-                var mNode = GUI.matrix;
-                {
-                    float pu = (Time.unscaledTime - _menuOpenAt - i * popGap) / 0.28f;
-                    if (pu < 1f)
-                    {
-                        pu = Mathf.Clamp01(pu);
-                        //  살짝 넘쳤다 앉는다 (back-out)
-                        float c1 = 2.2f, ps = 1f + (c1 + 1f) * Mathf.Pow(pu - 1f, 3) + c1 * Mathf.Pow(pu - 1f, 2);
-                        ps = Mathf.Max(0.001f, ps);
-                        GUIUtility.ScaleAroundPivot(new Vector2(ps, ps), pos[i]);
-                    }
-                }
-                //  (10-18 손맛) 지금 할 판은 흰 빛이 천천히 숨쉰다 (1.2초)
-                if (i == nowAt)
-                {
-                    float br = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f / 1.2f);
-                    float hs = node * (2.6f + 0.4f * br);
-                    Shape(new Rect(pos[i].x - hs * 0.5f, pos[i].y - hs * 0.5f, hs, hs),
-                          new Color(1f, 1f, 1f, 0.30f + 0.35f * br), PixelSprites.Halo().texture);
-                }
+                int li = idx[first + k];
                 var d = _set.levels[li];
                 bool open = Unlocked(li);
                 int s = Stars(d);
-                var r = new Rect(pos[i].x - node * 0.5f, pos[i].y - node * 0.5f, node, node);
-                //  잠긴 판을 눌렀으면 도리질 — 빨리 흔들리다 잦아든다 (0.35초)
+                var c = pos[k];
+                var mNode = GUI.matrix;
+                {
+                    float pu = (Time.unscaledTime - _menuOpenAt - k * popGap) / 0.28f;
+                    if (pu < 1f)
+                    {
+                        pu = Mathf.Clamp01(pu);
+                        float c1 = 2.2f, ps = 1f + (c1 + 1f) * Mathf.Pow(pu - 1f, 3) + c1 * Mathf.Pow(pu - 1f, 2);
+                        GUIUtility.ScaleAroundPivot(new Vector2(Mathf.Max(0.001f, ps), Mathf.Max(0.001f, ps)), c);
+                    }
+                }
+                var r = new Rect(c.x - ledW * 0.5f, c.y, ledW, ledH);
                 if (li == _lockShake)
                 {
                     float u = Time.time - _lockShakeAt;
-                    if (u < 0.35f) r.x += Mathf.Sin(u * 55f) * node * 0.08f * (1f - u / 0.35f);
+                    if (u < 0.35f) r.x += Mathf.Sin(u * 55f) * ledW * 0.05f * (1f - u / 0.35f);
                 }
+                //  (10-18 손맛) 지금 할 판 — 흰 빛이 천천히 숨쉰다
+                if (first + k == nowAt)
+                {
+                    float br = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f / 1.2f);
+                    float hs = ledW * (2.0f + 0.3f * br);
+                    Shape(new Rect(c.x - hs * 0.5f, c.y - hs * 0.55f, hs, hs), new Color(1f, 1f, 1f, 0.22f + 0.25f * br), PixelSprites.Halo().texture);
+                }
+                bool over = new Rect(r.x, r.y - ledH * 2.2f, r.width, ledH * 3.2f).Contains(Event.current.mousePosition);
+                LobbyLedge(r, open ? 1f : 0.55f);
+                if (over && open) Shape(r, new Color(1f, 1f, 1f, 0.06f), PixelSprites.Soft().texture);
 
-                // 굴 입구처럼 — 어두운 돌에 위쪽만 밝다
-                //  ⚠️ 잠긴 마디를 반투명(0.55)으로 칠해서 **뒤의 점선 길이 마디를 뚫고** 보였다 (09-13 화면).
-                //     흐리게 보이는 건 알파가 아니라 **배경 쪽으로 섞은 불투명한 색**으로 낸다.
-                var lockCol = Color.Lerp(NodeLock, cave.bg, 0.45f);
-                //  🔴 **말랑한 덩어리**로 (09-13 사장님: "슬라임이라는 이름과 어울리게").
-                //     열린 판만 아래로 방울이 맺힌다 — 잠긴 판은 굳어 있다.
-                //  ⚠️ 방울이 길면(0.55) **주걱·막대사탕**처럼 보였고 폰의 좁은 격자에서 옆 마디에 닿았다 (09-13 화면).
-                //     짧고 통통하게 — 막 맺히는 참이다.
-                Goo(r, open ? cave.rock : lockCol, open ? 1 : 0, i, 0.62f, 0.30f, 0.17f, open ? 0.9f : 0.55f);
-                //  윗면 빛 — 전엔 벽 윗면처럼 띠를 깔았다. 같은 색(굴마다 그 굴의 돌)을 **젖은 윤**으로 얹는다
-                if (open) Sheen(r, cave.top, 0.85f);
-
-                // 🔴 마디에 **판 이름**을 찍는다. 자리 번호를 찍고 있어서
-                //    1-6 판이 "7"로, 튜토리얼이 "1"로 불리고 있었다 — 판 전부가 한 칸씩 어긋났다.
-                //    힌트나 공략을 주고받을 때 서로 다른 판을 가리키게 된다.
-                numS.normal.textColor = open ? new Color(1, 1, 1, 0.92f) : new Color(1, 1, 1, 0.4f);
-                GUI.Label(new Rect(r.x, r.y + node * 0.10f, r.width, node * 0.5f), NodeLabel(d, li), numS);
+                //  판 이름 — 선반 몸에 (메뉴와 같은 굵은 글자 + 테)
+                var lr = new Rect(r.x, r.y + ledH * 0.10f, r.width, r.height);
+                string lb = NodeLabel(d, li);
+                if (MenuFontHas(lb)) { numS.font = _menuFont; InkText(lr, lb, numS, new Color(0.90f, 0.93f, 0.91f, open ? 1f : 0.45f), open ? 1f : 0.45f); }
+                else { numS.normal.textColor = new Color(1, 1, 1, open ? 0.92f : 0.4f); GUI.Label(lr, lb, numS); }
 
                 if (open)
                 {
                     string ss = "";
-                    for (int k = 0; k < 3; k++) ss += k < s ? "★" : "☆";
-                    //  (10-18 시안 A) 글자 ★☆ 대신 둥근 별 그림 — 받은 별 금빛 · 못 받은 별 빈 별
-                    StarText(new Rect(r.x, r.yMax - node * 0.42f, r.width, node * 0.34f), ss, starS, Color.white, false, true);
-                    //  (10-11 루프) 친구가 있는 판 — 오른쪽 위에 수정(아직 갇힘) · 그 친구 얼굴(구함)
+                    for (int q = 0; q < 3; q++) ss += q < s ? "★" : "☆";
+                    //  🔴 정리: **별은 선반 위에 떠 있고, 친구 · 슬라임은 선반 위에 서 있다** (10-18 화면 — 별 · 친구 · 슬라임이 서로 가렸다)
+                    StarText(new Rect(r.x, r.y - ledH * 2.15f, r.width, ledH), ss, starS, Color.white, false, true);
                     if (HasFriend(li))
-                        NodeFriend(new Rect(r.xMax - node * 0.30f, r.y - node * 0.14f, node * 0.40f, node * 0.40f),
+                        NodeFriend(new Rect(r.xMax - ledW * 0.36f, r.y - ledW * 0.27f, ledW * 0.30f, ledW * 0.30f),
                                    _recs.TryGetValue(d.id, out int frec) && frec < StarBit, li);
                 }
 
                 GUI.matrix = mNode;
-                if (r.Contains(Event.current.mousePosition)) hover = li;
-                if (GUI.Button(r, GUIContent.none, GUIStyle.none))
+                var hit = new Rect(r.x, r.y - ledH * 2.2f, r.width, ledH * 3.2f);
+                if (hit.Contains(Event.current.mousePosition)) hover = li;
+                if (GUI.Button(hit, GUIContent.none, GUIStyle.none))
                 {
                     if (open) { _menu = false; _allDone = false; Load(li); return; }
                     _lockShake = li; _lockShakeAt = Time.time;
@@ -404,77 +373,34 @@ namespace SlimeEscape
                 }
             }
 
-            // ---- 지금 서 있는 자리 — 다음에 할 판 위에 슬라임 ----
-            //  다음 판이 다른 굴에 있으면 이 굴엔 안 그린다.
-            int at = idx.IndexOf(NextUncleared());
-            if (at >= 0)
+            // ---- 지금 서 있는 자리 — 다음에 할 판 선반 위에 슬라임 ----
+            if (nowAt >= first && nowAt < first + m)
             {
+                var c = pos[nowAt - first];
                 float beat = 0.5f + 0.5f * Mathf.Sin(Time.time * 3f);
-                float mk = node * 0.30f;
-                GUI.color = new Color(1, 1, 1, 0.75f + 0.25f * beat);
-                var here = new Rect(pos[at].x - mk * 0.5f,
-                                    pos[at].y - node * 0.78f - beat * 3f, mk, mk);
-                here.height = mk * 0.7f;
-                //  네모 딱지였다 — 슬라임 몸과 같은 **아래가 퍼진 덩어리**로 (09-13)
-                InkRing(here, PixelSprites.Drop(PixelSprites.DropLevels - 1).texture, GUI.color.a);
-                Shape(here, HeadCol, PixelSprites.Drop(PixelSprites.DropLevels - 1).texture);
-                GUI.color = Color.white;
+                float mk = ledW * 0.40f;
+                var here = new Rect(c.x - ledW * 0.16f - mk * 0.5f, c.y - mk * 0.70f - beat * 3f, mk, mk * 0.7f);
+                InkRing(here, PixelSprites.Drop(PixelSprites.DropLevels - 1).texture, 1f);
+                Shape(here, BodyCol, PixelSprites.Drop(PixelSprites.DropLevels - 1).texture);
             }
 
-            // ---- 굴 넘기기 — 양옆 가장자리 ----
-            //  ⚠️ 새 글자를 쓰지 않는다 — 잘라낸 글꼴에 없는 글자는 빈칸이 된다 (덫 13).
-            int maxCh = MaxChapter();
-            //  🔴 **위아래로 넘긴다** (09-20). 굴은 아래에서 위로 올라간다 —
-            //     위 화살표가 **출구 쪽**, 아래가 더 깊은 곳이다.
-            //     좌우로 두면 "옆으로 간다" 로 읽혀 탈출하고 있다는 감각이 안 산다.
-            //  ⚠️ 처음엔 `top * 0.34` 에 뒀다가 **상단 띠 글자와 겹쳤다** (09-20 화면: 굴 1 의 ∧ 가
-            //     "제 1 굴" 아래 파묻혔다). 띠가 끝나는 자리 **아래**로 내린다.
-            //  🔴 (10-09) 화살표 글자 하나 → **알약 단추 + 갈 굴 번호** 「∧  제 2 굴」.
-            //     어디로 가는지 써 있어야 누를 마음이 든다. 글자는 이미 쓰는 것만 (제 · 굴 · 숫자 · ∧∨).
-            var arS = new GUIStyle(_sSmall) { alignment = TextAnchor.MiddleCenter };
-            arS.normal.textColor = new Color(1f, 1f, 1f, 0.75f);
-            arS.hover.textColor = Color.white;
-            float ah = Mathf.Max(26f, pad * 0.8f) * 0.82f;
-            float barEnd = pad + Mathf.Clamp(h * 0.052f, 30f, 44f);      // 상단 띠가 끝나는 자리
-            System.Func<Rect, string, bool> pillBtn = (r, label) =>
-            {
-                bool over = r.Contains(Event.current.mousePosition);
-                if (Event.current.type == EventType.Repaint)
-                {
-                    var pc = BgCol; pc.a = over ? 0.95f : 0.75f;
-                    PillInk(r, 0.9f);
-                    Shape(new Rect(r.x + r.height * 0.5f, r.y, r.width - r.height, r.height), pc, Solid(Color.white));
-                    Shape(new Rect(r.x, r.y, r.height, r.height), pc, PixelSprites.Disc().texture);
-                    Shape(new Rect(r.xMax - r.height, r.y, r.height, r.height), pc, PixelSprites.Disc().texture);
-                }
-                return GUI.Button(r, label, arS);
-            };
-            if (_menuCh < maxCh)
-            {
-                string lb = "∧   제 " + (_menuCh + 1) + " 굴";
-                float aw = arS.CalcSize(new GUIContent(lb)).x + ah * 1.4f;
-                if (pillBtn(new Rect(w * 0.5f - aw * 0.5f, barEnd + 6f, aw, ah), lb)) MenuChapter(+1);
-            }
-            if (_menuCh > 1)
-            {
-                string lb = "∨   제 " + (_menuCh - 1) + " 굴";
-                float aw = arS.CalcSize(new GUIContent(lb)).x + ah * 1.4f;
-                if (pillBtn(new Rect(w * 0.5f - aw * 0.5f, h - bot * 0.30f - ah, aw, ah), lb)) MenuChapter(-1);
-            }
-
-            CaveGauge(w, h, maxCh);
+            // ---- 넘기기 — 양옆 가장자리 ----
+            bool canPrev = _menuPage > 0 || _menuCh > 1;
+            bool canNext = _menuPage < pages - 1 || _menuCh < maxCh;
+            float aw = Mathf.Clamp(Mathf.Min(w, h) * 0.075f, 34f, 58f);
+            //  세로 폰은 가운데에 두면 선반을 가린다 — 아래 양 구석으로
+            float ay = tall ? h - 84f * _uiScale - aw * 1.25f : h * 0.5f - aw * 0.5f;
+            if (Btn(new Rect(12f * _uiScale, ay, aw, aw), "<", canPrev)) { MenuPage(-1); return; }
+            if (Btn(new Rect(w - 12f * _uiScale - aw, ay, aw, aw), ">", canNext)) { MenuPage(+1); return; }
 
             // ---- 머리글 ----
-            //  🔴 여기도 나가는 길이 Esc 뿐이었다. 띠를 얹어 타이틀로 돌아간다.
-            //  별은 **이 굴 안에서** 센다.
             int got = 0;
             foreach (int k in idx) got += Stars(_set.levels[k]);
-            float barH = TopBar(w, h, "제 " + _menuCh + " 굴  (" + _menuCh + "/" + maxCh + ")" +
-                                      "    ★ " + got + " / " + (n * 3),
-                                () => { _menu = false; _title = true; }, false, false);
-            _ = barH;
+            TopBar(w, h, "제 " + _menuCh + " 굴    ★ " + got + " / " + (n * 3),
+                   () => { _menu = false; _title = true; }, false, false);
 
-            // ---- 가리키는 판 설명 ----
+            // ---- 아래: 쪽 · 가리키는 판 ----
+            float bot = 84f * _uiScale;
             if (hover >= 0 && Unlocked(hover))
             {
                 var d = _set.levels[hover];
@@ -482,23 +408,47 @@ namespace SlimeEscape
                 if (_recs.TryGetValue(d.id, out int rec))
                 {
                     bool gs = rec < StarBit;
-                    line += (line.Length > 0 ? "   ·   " : "") + (gs ? rec - 0 : rec - StarBit) + "걸음";
+                    line += "   ·   " + (gs ? rec - 0 : rec - StarBit) + "걸음";
                 }
-                else if (d.cut > 0) line += (line.Length > 0 ? "   ·   " : "") + "커트 " + d.cut + "걸음";
+                else if (d.cut > 0) line += "   ·   커트 " + d.cut + "걸음";
                 GUI.Label(new Rect(0, h - bot + 4f, w, 22f * _uiScale), line, _sMid);
             }
             else
             {
-                //  폰에는 방향키도 Esc 도 없다 — 양옆 < > 단추를 말한다
+                string pg = pages > 1 ? (first + 1) + "-" + (first + m) + " / " + n + "    " : "";
                 GUI.Label(new Rect(0, h - bot + 4f, w, 22f * _uiScale),
-                          //  🔴 (10-09) 굴 넘기기는 09-20 에 **위아래**로 바뀌었는데 글은 「< >」 · 「← →」 그대로였다
-                          Touchy ? "판을 눌러 시작 · 위아래 단추로 굴"
-                                 : "판을 눌러 시작 · ↑ ↓ 굴 · 게임 중 Esc 로 여기로", _sSmall);
+                          pg + (tall ? "판을 눌러 시작" : Touchy ? "판을 눌러 시작 · 양옆 단추로 넘기기"
+                                       : "판을 눌러 시작 · ← → 넘기기 · 게임 중 Esc 로 여기로"), _sSmall);
             }
 
-            //  ⚠️ 유니티 기본 회색 단추(GUI.skin.button)였다 — 납작한 화면에서 혼자 옛 모양이었다 (09-12).
             if (Btn(new Rect(12f, h - 34f * _uiScale, 84f * _uiScale, 26f * _uiScale), "설명"))
             { _intro = true; _introFrom = 2; _askReset = false; }
+        }
+
+        /// 판 고르기 한 쪽에 몇 판 (10-18 시안 D)
+        const int MenuPer = 10;
+
+        /// <summary>
+        /// 판 고르기 쪽 넘기기. 쪽 끝에서 넘기면 **옆 굴**로 — 앞 굴로 가면 그 굴의 마지막 쪽에서 선다.
+        /// </summary>
+        void MenuPage(int d)
+        {
+            if (_menuCh <= 0) _menuCh = ChapterOf(Def);
+            int n = 0;
+            foreach (var lv in _set.levels) if (ChapterOf(lv) == _menuCh) n++;
+            int pages = Mathf.Max(1, Mathf.CeilToInt(n / (float)MenuPer));
+            if (_menuPage < 0) _menuPage = 0;
+            int p = _menuPage + d;
+            if (p < 0)
+            {
+                if (_menuCh > 1) { _menuCh--; _menuPage = 999; }      // Menu 가 마지막 쪽으로 줄인다
+            }
+            else if (p >= pages)
+            {
+                if (_menuCh < MaxChapter()) { _menuCh++; _menuPage = 0; }
+            }
+            else _menuPage = p;
+            Play(Sfx.Tap);
         }
 
 

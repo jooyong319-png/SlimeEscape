@@ -110,10 +110,11 @@ namespace SlimeEscape
                 //  🔴 **위아래다** (09-20). 굴은 아래에서 위로 올라간다 — 1굴이 제일 깊고,
                 //     위로 갈수록 출구에 가깝다. 좌우로 넘기면 "옆으로 간다" 로 읽혀
                 //     탈출하고 있다는 감각이 안 산다. 좌우 키도 함께 받는다(손버릇).
-                if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)
-                 || Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) MenuChapter(-1);
-                if (Input.GetKeyDown(KeyCode.UpArrow)   || Input.GetKeyDown(KeyCode.W)
-                 || Input.GetKeyDown(KeyCode.RightArrow)|| Input.GetKeyDown(KeyCode.D)) MenuChapter(+1);
+                //  🔴 (10-18 시안 D) 좌우 = **쪽 넘기기** (선반 계단이 오른쪽 위로 간다) · 위아래 = 굴 통째로
+                if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) MenuPage(-1);
+                if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) MenuPage(+1);
+                if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) MenuChapter(-1);
+                if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)) MenuChapter(+1);
                 Animate(Time.deltaTime);
                 return;
             }
