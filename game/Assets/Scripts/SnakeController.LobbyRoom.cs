@@ -63,14 +63,25 @@ namespace SlimeEscape
                 flo[x] = H * 0.955f - Mathf.Sin(t * Mathf.PI * 1.3f) * H * 0.015f - RoomBumps(x, fbx, fbw, fba);
             }
             for (int y = 0; y < H; y++) { wl[y] = W * 0.035f + RoomBumps(y, lbx, lbw, lba); wr[y] = W * 0.965f - RoomBumps(y, rbx, rbw, rba); }
-            //  천장에 매달린 둥근 바위 방울 — 물이 여기서 맺힌다
-            var knobs = new List<Vector4>();   // cx, cy, rx, ry (그림 화소)
-            for (int i = 0; i < 9; i++)
+            //  천장이 **아래로 볼록 늘어진 혹** — 물이 그 끝에서 맺힌다.
+            //  ⚠️ 처음엔 천장 밑에 따로 그린 타원(둘레 전체에 테)이라 **천장과 따로 노는 동그라미**로 보였다 (10-18 사장님: "동그란거 좀 어색해").
+            //     천장 줄 자체를 좁게 끌어내려 한 덩어리로 — 테는 바깥 윤곽에만 남는다
+            var tips = new List<Vector2>();   // 혹 끝 (그림 화소)
+            var ceil0 = (float[])ceil.Clone(); // 혹 전 천장 — 바위 어둡기는 이걸로 잰다 (혹 위로 세로 줄이 생겼다)
+            for (int i = 0; i < 8; i++)
             {
-                float x = W * 0.06f + i * W * 0.11f + (float)rng.NextDouble() * s * 2f;
-                int xi = Mathf.Clamp((int)x, 0, W - 1);
-                float R = s * (0.35f + (float)rng.NextDouble() * 0.35f);
-                knobs.Add(new Vector4(x, ceil[xi] - s * 0.2f + R * 1.1f, R * 0.8f, R * 1.25f));
+                float x = W * 0.07f + i * W * 0.12f + ((float)rng.NextDouble() - 0.5f) * s * 2f;
+                float len = s * (0.7f + (float)rng.NextDouble() * 0.8f), hw = s * (0.55f + (float)rng.NextDouble() * 0.35f);
+                int x0 = Mathf.Max(0, (int)(x - hw)), x1 = Mathf.Min(W - 1, (int)(x + hw));
+                for (int xi = x0; xi <= x1; xi++)
+                {
+                    float d = (xi - x) / hw;
+                    //  끝이 둥근 늘어짐 — cos 를 0.8 제곱 (끝은 둥글고 뿌리는 천장에 부드럽게 붙는다)
+                    float k = Mathf.Pow(Mathf.Max(0f, Mathf.Cos(d * Mathf.PI * 0.5f)), 0.8f);
+                    ceil[xi] += len * k;
+                }
+                int xc = Mathf.Clamp((int)x, 0, W - 1);
+                tips.Add(new Vector2(x, ceil[xc]));
             }
 
             Color inC = new Color32(0x14, 0x1a, 0x1d, 0xff), inE = new Color32(0x07, 0x09, 0x0b, 0xff);
@@ -92,16 +103,7 @@ namespace SlimeEscape
                     float dC = (y - ceil[x]) / Mathf.Sqrt(1f + scl * scl);
                     float dF = (flo[x] - y) / Mathf.Sqrt(1f + sfl * sfl);
                     float dL = (x - wl[y]) * kl, dR = (wr[y] - x) * kr;
-                    //  천장 방울 — 바위로 친다 (테 포함)
-                    float dK = 1e9f;
-                    foreach (var k in knobs)
-                    {
-                        float ex = (x - k.x) / k.z, ey = (y - k.y) / k.w;
-                        float e = Mathf.Sqrt(ex * ex + ey * ey);
-                        dK = Mathf.Min(dK, (e - 1f) * Mathf.Min(k.z, k.w));     // 대략 화소 거리 (음수 = 안)
-                    }
                     float dIn = Mathf.Min(Mathf.Min(dC, dF), Mathf.Min(dL, dR));
-                    dIn = Mathf.Min(dIn, dK);
                     Color c;
                     if (dIn > 0f) c = inside(x, y);
                     else
@@ -111,7 +113,10 @@ namespace SlimeEscape
                         float n = Mathf.Sin(x * 0.013f + y * 0.009f) * Mathf.Sin(x * 0.006f - y * 0.015f + 2.1f);
                         c *= 1f + 0.05f * n;
                         if (isFloor) c = Color.Lerp(c, lip, Mathf.Clamp01(1f + dF / (s * 0.35f)) * 0.85f);
-                        float out0 = -Mathf.Min(Mathf.Min(dC, dF), Mathf.Min(dL, dR));
+                        float dC0 = y - ceil0[x];
+                        //  혹 위쪽 바위는 **혹 전 천장**에서만 잰다 (혹 옆면 기울기 보정이 섞이면 세로 줄이 졌다)
+                        float dTop = dC0 <= 0f ? dC0 : Mathf.Max(dC, 0f);
+                        float out0 = -Mathf.Min(Mathf.Min(dTop, dF), Mathf.Min(dL, dR));
                         float fade = Mathf.Clamp01(out0 / (s * 6f));
                         c *= Mathf.Lerp(1f, 0.35f, fade * fade * (3f - 2f * fade));
                     }
@@ -142,9 +147,9 @@ namespace SlimeEscape
             for (int x = 0; x < _roomFloor.Length; x++) _roomFloor[x] = flo[Mathf.Clamp((int)(x * sc), 0, W - 1)] / sc;
             _dripSrc.Clear();
             //  ⚠️ 시범 판(왼쪽 아래 카메라 자리) 위로 떨어지면 그 위에 IMGUI 가 덮여 어색하다 — 그 위는 뺀다
-            foreach (var k in knobs)
+            foreach (var k in tips)
             {
-                var p = new Vector2(k.x / sc, (k.y + k.w * 0.85f) / sc);
+                var p = new Vector2(k.x / sc, (k.y - 1f) / sc);
                 if (p.x > demo.xMin - 6f && p.x < demo.xMax + 6f) continue;
                 _dripSrc.Add(p);
             }
