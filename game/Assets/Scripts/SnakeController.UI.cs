@@ -849,14 +849,22 @@ namespace SlimeEscape
             if (Event.current.type != EventType.Repaint) return;
             float o = Mathf.Max(1.5f, st.fontSize * 0.085f);
             var ink = InkCol; ink.a = inkA;
-            st.normal.textColor = ink;
+            //  ⚠️ 마우스가 올라간 줄은 IMGUI 가 **hover 상태 색**으로 그린다 — normal 만 바꾸면
+            //     테 16겹이 전부 기본 흰색으로 찍혀 **흰 덩어리**가 됐다 (10-18 사장님 화면). 상태 넷을 다 맞춘다
+            SetTextCol(st, ink);
             for (int k = 0; k < 16; k++)
             {
                 float a = k * Mathf.PI / 8f;
                 GUI.Label(new Rect(r.x + Mathf.Cos(a) * o, r.y + Mathf.Sin(a) * o, r.width, r.height), text, st);
             }
-            st.normal.textColor = fill;
+            SetTextCol(st, fill);
             GUI.Label(r, text, st);
+        }
+
+        static void SetTextCol(GUIStyle st, Color c)
+        {
+            st.normal.textColor = st.hover.textColor = st.active.textColor = st.focused.textColor = c;
+            st.onNormal.textColor = st.onHover.textColor = st.onActive.textColor = st.onFocused.textColor = c;
         }
 
         void StartShowBegin(int what)
