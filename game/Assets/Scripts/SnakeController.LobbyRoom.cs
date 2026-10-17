@@ -169,9 +169,9 @@ namespace SlimeEscape
             if (_roomFloor == null || _dripSrc.Count == 0) return;
             if (Event.current != null && Event.current.type != EventType.Repaint) return;
             float now = Time.unscaledTime;
-            float r = Mathf.Max(2.5f, Mathf.Min(w, h) * 0.0075f);
+            float r = Mathf.Max(3f, Mathf.Min(w, h) * 0.0085f);
             float g = h * 2.4f;                                   // 떨어지는 빠르기 (화면 높이 / 초²)
-            var water = new Color(0.78f, 0.86f, 0.92f, 0.9f);
+            var water = new Color(0.82f, 0.90f, 0.96f, 0.95f);
             var disc = PixelSprites.Disc().texture;
             float th = Mathf.Max(10f, Mathf.Min(w, h) * 0.032f);
             for (int i = 0; i < _dripSrc.Count && i < _dripCycle.Length; i++)
@@ -213,21 +213,34 @@ namespace SlimeEscape
                         _dripCycle[i] = cyc;
                         if (_title) Play(Sfx.Drip, 0.30f, 0.9f + Hash(i * 7 + cyc) * 0.3f);
                     }
-                    const float spl = 0.42f;
+                    //  ⚠️ (10-18 루프 4) 처음 크기로는 튀는 게 점 두 개라 거의 안 보였다 — 크게 · 밝게 · 조금 길게
+                    const float spl = 0.55f;
                     if (st < spl)
                     {
                         float u = st / spl;
-                        //  납작하게 퍼지는 물 자국
-                        var pc = water; pc.a = 0.55f * (1f - u);
-                        float pw = r * (2f + 5f * u);
-                        Shape(new Rect(src.x - pw * 0.5f, land - r * 0.35f, pw, r * 0.7f), pc, disc);
-                        //  양옆으로 튀는 작은 방울 둘
-                        for (int sd = -1; sd <= 1; sd += 2)
+                        float e = 1f - (1f - u) * (1f - u);          // 빨리 퍼졌다 느려진다
+                        //  닿는 순간 반짝
+                        if (u < 0.25f)
                         {
-                            float bx = src.x + sd * u * r * 4.5f, by = land - Mathf.Sin(u * Mathf.PI) * r * 3.2f;
-                            float bs = r * 0.75f * (1f - u * 0.6f);
-                            var bc = water; bc.a = 0.9f * (1f - u);
-                            Shape(new Rect(bx - bs * 0.5f, by - bs * 0.5f, bs, bs), bc, disc);
+                            float fl = 1f - u / 0.25f;
+                            Shape(new Rect(src.x - r * 3f, land - r * 2.2f, r * 6f, r * 3f), new Color(0.85f, 0.93f, 1f, 0.22f * fl), PixelSprites.Halo().texture);
+                        }
+                        //  납작하게 퍼지는 물 자국 (테 포함)
+                        var pc = water; pc.a = 0.85f * (1f - u);
+                        float pw = r * (2.2f + 7f * e);
+                        var pr = new Rect(src.x - pw * 0.5f, land - r * 0.45f, pw, r * 0.9f);
+                        //  ⚠️ 튀는 작은 방울 · 자국에 검은 테를 두르면 테가 방울보다 굵어 **작은 얼굴**처럼 보였다 — 테 없이
+                        Shape(pr, pc, disc);
+                        //  양옆으로 튀는 방울 넷 (둘은 높게 · 둘은 낮게)
+                        for (int q = 0; q < 4; q++)
+                        {
+                            int sd = q % 2 == 0 ? -1 : 1;
+                            float hi = q < 2 ? 1f : 0.55f, far = q < 2 ? 3.6f : 6.0f;
+                            float bx = src.x + sd * e * r * far, by = land - Mathf.Sin(u * Mathf.PI) * r * 5.2f * hi;
+                            float bs = r * (q < 2 ? 1.05f : 0.8f) * (1f - u * 0.5f);
+                            var bc = water; bc.a = (1f - u * u);
+                            var br = new Rect(bx - bs * 0.5f, by - bs * 0.5f, bs, bs);
+                            Shape(br, bc, disc);
                         }
                     }
                 }
