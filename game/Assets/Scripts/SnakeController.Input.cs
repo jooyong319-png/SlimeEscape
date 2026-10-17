@@ -216,6 +216,16 @@ namespace SlimeEscape
             if (!SnakeEngine.Step(_L, _st, dir, out var ns))
             {
                 if (_run != null) _run.blocked++;      // 막힌 입력도 답답함의 신호다
+                //  (10-18 손맛) 막히면 그쪽으로 살짝 밀렸다 돌아온다 — 아무 반응이 없으면 입력이 씹힌 것 같다.
+                //     같은 쪽으로 연달아 박으면 반만 (계속 박으면 시끄럽다)
+                var bd = SnakeEngine.Delta[(int)dir];
+                if (bd.dx != 0 || bd.dy != 0)
+                {
+                    var bv = new Vector2(bd.dx, -bd.dy);
+                    bool again = bv == _bumpDir && Time.time - _bumpAt < 0.45f;
+                    _bumpDir = bv; _bumpAt = Time.time; _bumpAmp = again ? 0.5f : 1f;
+                    Play(Sfx.Locked, 0.35f * _bumpAmp, 1.2f);
+                }
                 return;
             }
             if (_run != null) _run.moves++;
@@ -347,13 +357,16 @@ namespace SlimeEscape
             _won = false;
             while (_segPos.Count > _st.Length) _segPos.RemoveAt(_segPos.Count - 1);
             while (_segPos.Count < _st.Length) _segPos.Add(_segPos[_segPos.Count - 1]);
-            for (int i = 0; i < _st.Length; i++) _segPos[i] = CellPos(_st.Body[i]);   // 되돌리기는 딱 붙인다
+            //  (10-18 손맛) 되돌리기도 **짧게 미끄러져** 돌아간다 — 딱 붙이면 순간이동처럼 보였다.
+            //     지금 그려진 자리에서 출발한다. 칸은 이미 되돌려져 있으니 입력은 안 막는다
             //  상자도 딱 붙인다 — 되돌리기는 연출 없이 즉시다
             _boxDrawn.Clear(); _boxFrom.Clear(); _boxSq.Clear();
             _warpIn = _warpOut = -1; _warpT = 9f;   //  건너뛰기 표시도 지운다
             _from.Clear(); _from.AddRange(_segPos);
-            _mid.Clear(); _mid.AddRange(_segPos);
-            _stepT = 999f;
+            _mid.Clear();
+            for (int i = 0; i < _st.Length; i++) _mid.Add(CellPos(_st.Body[i]));
+            _stepT = 0f;
+            _bumpAt = -9f;
             _pop = 0f;
             _fall = 0; _slid = 1; _land = 0f; _landed = true;
             _twinSnap = true;

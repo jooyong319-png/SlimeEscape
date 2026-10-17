@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEditor;
@@ -170,6 +170,11 @@ namespace SlimeEscape.EditorTools
                 case "result":
                     Set("_result", true); Set("_resultStars", arg < 0 ? 2 : arg);
                     Set("_resultSteps", 20); Set("_resultAt", Time.time - 10f);
+                    break;
+                //  (10-18) 결과 카드를 **지금** 띄운다 — 별이 박히는 연출 도중을 @초 로 찍으려고
+                case "resultnow":
+                    Set("_result", true); Set("_resultStars", arg < 0 ? 3 : arg);
+                    Set("_resultSteps", 20); Set("_resultAt", Time.time);
                     break;
                 default: Debug.LogWarning("[SHOT] 모르는 화면: " + key); break;
             }

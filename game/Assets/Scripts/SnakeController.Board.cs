@@ -1102,7 +1102,21 @@ namespace SlimeEscape
                 // 🔴 칸 하나가 **앉는 순간** 짧게 밝아진다. 판이 클수록 한 칸씩
                 //    맞춰 넣게 되는데, 그때마다 "이 칸 됐다"가 손에 잡혀야 한다.
                 //    되돌리면 기록도 지운다 — 다시 넣으면 또 반응한다.
-                if (covered) { if (_seated.Add(kv.Key)) _seatAt[kv.Key] = Time.time; }
+                if (covered)
+                {
+                    if (_seated.Add(kv.Key))
+                    {
+                        _seatAt[kv.Key] = Time.time;
+                        //  (10-18 손맛) 칸이 찰 때마다 한 음씩 높아진다 — 다 차는 칸은 문 소리가 대신한다
+                        if (!spent && !_won)
+                        {
+                            int sk = 0;
+                            foreach (var h2 in _seated)
+                                if (_doorOf.TryGetValue(h2, out var d2) && d2 == door) sk++;
+                            Play(Sfx.Seat, 1f, 1f + 0.06f * (sk - 1));
+                        }
+                    }
+                }
                 else if (_seated.Remove(kv.Key)) _seatAt.Remove(kv.Key);
 
                 var fill = FillOf(door);

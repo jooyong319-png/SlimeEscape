@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SlimeEscape
@@ -95,6 +95,15 @@ namespace SlimeEscape
             var dim = BgCol; dim.a = Mathf.Clamp01(el / 0.25f) * 0.78f;
             Tex(new Rect(0, 0, w, h), dim);
 
+            //  (10-18 손맛) **별 셋**이면 셋째 별이 박히는 순간 카드가 한 번 통 튄다
+            var mCard = GUI.matrix;
+            float perfT = el - (StarLead + 2 * StarBeat + StarPop * 0.6f);
+            if (_resultStars >= 3 && perfT > 0f && perfT < 0.35f)
+            {
+                float bump = 1f + 0.05f * Mathf.Sin(perfT / 0.35f * Mathf.PI) * (1f - perfT / 0.35f);
+                GUIUtility.ScaleAroundPivot(new Vector2(bump, bump), new Vector2(w * 0.5f, h * 0.5f));
+            }
+
             // ---- 별 셋 자리 (카드 크기를 먼저 정하려고 위로 올렸다) ----
             float sz = Mathf.Clamp(64f * _uiScale, 48f, 96f), gap = sz * 0.34f;
             float total = 3 * sz + 2 * gap;
@@ -134,6 +143,21 @@ namespace SlimeEscape
                 InkRing(r, (got ? PixelSprites.Star() : PixelSprites.StarRing()).texture, got ? 1f : 0.5f);
                 Shape(r, col, (got ? PixelSprites.Star() : PixelSprites.StarRing()).texture);
                 GUI.matrix = m;
+
+                //  별 셋 — 별마다 작은 빛 여섯 개가 튀어 나갔다 사라진다
+                if (_resultStars >= 3 && perfT > -0.1f && perfT < 0.7f)
+                {
+                    float su = Mathf.Clamp01((perfT + 0.1f) / 0.8f);
+                    for (int q = 0; q < 6; q++)
+                    {
+                        float ang = (q / 6f) * Mathf.PI * 2f + k * 0.5f + 0.3f;
+                        float dist = sz * (0.45f + 0.55f * Mathf.Sqrt(su));
+                        float ps = sz * 0.16f * (1f - su);
+                        var pc = new Vector2(r.center.x + Mathf.Cos(ang) * dist, r.center.y + Mathf.Sin(ang) * dist);
+                        var sc2 = StarLit; sc2.a = 1f - su;
+                        Shape(new Rect(pc.x - ps, pc.y - ps, ps * 2f, ps * 2f), sc2, PixelSprites.Halo().texture);
+                    }
+                }
             }
 
             // ---- 걸음 수 ----
@@ -163,6 +187,8 @@ namespace SlimeEscape
                     GUI.Label(new Rect(0, sy + sz + 40f * _uiScale, w, 22f * _uiScale),
                               "새 기록", _sSmall);
             }
+
+            GUI.matrix = mCard;
 
             //  🔴 **다시 하기**를 여기 둔다. 별 셋을 놓친 사람은 지금 다시 하고 싶다 —
             //     전에는 다음 판으로 넘어간 뒤 목록에서 되돌아와야 했다.
@@ -297,10 +323,36 @@ namespace SlimeEscape
                 fontSize = Px(Mathf.Clamp(node * 0.26f, 11f, 18f)),
             };
 
+            //  (10-18 손맛) 지도를 열거나 굴을 넘기면 마디가 차례로 톡톡 튀어나온다
+            if (Time.frameCount - _menuFrame > 2 || _menuPopCh != _menuCh) { _menuOpenAt = Time.unscaledTime; _menuPopCh = _menuCh; }
+            _menuFrame = Time.frameCount;
+            int nowAt = idx.IndexOf(NextUncleared());
+            float popGap = Mathf.Min(0.035f, 0.6f / Mathf.Max(1, n));
+
             int hover = -1;
             for (int i = 0; i < n; i++)
             {
                 int li = idx[i];
+                var mNode = GUI.matrix;
+                {
+                    float pu = (Time.unscaledTime - _menuOpenAt - i * popGap) / 0.28f;
+                    if (pu < 1f)
+                    {
+                        pu = Mathf.Clamp01(pu);
+                        //  살짝 넘쳤다 앉는다 (back-out)
+                        float c1 = 2.2f, ps = 1f + (c1 + 1f) * Mathf.Pow(pu - 1f, 3) + c1 * Mathf.Pow(pu - 1f, 2);
+                        ps = Mathf.Max(0.001f, ps);
+                        GUIUtility.ScaleAroundPivot(new Vector2(ps, ps), pos[i]);
+                    }
+                }
+                //  (10-18 손맛) 지금 할 판은 흰 빛이 천천히 숨쉰다 (1.2초)
+                if (i == nowAt)
+                {
+                    float br = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f / 1.2f);
+                    float hs = node * (2.6f + 0.4f * br);
+                    Shape(new Rect(pos[i].x - hs * 0.5f, pos[i].y - hs * 0.5f, hs, hs),
+                          new Color(1f, 1f, 1f, 0.30f + 0.35f * br), PixelSprites.Halo().texture);
+                }
                 var d = _set.levels[li];
                 bool open = Unlocked(li);
                 int s = Stars(d);
@@ -342,6 +394,7 @@ namespace SlimeEscape
                                    _recs.TryGetValue(d.id, out int frec) && frec < StarBit, li);
                 }
 
+                GUI.matrix = mNode;
                 if (r.Contains(Event.current.mousePosition)) hover = li;
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none))
                 {

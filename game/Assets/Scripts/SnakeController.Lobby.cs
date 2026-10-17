@@ -42,7 +42,7 @@ namespace SlimeEscape
         bool _palTall;
         static readonly string[] Feats = { "leaf", "sprout", "horn", "bow", "none", "leaf", "sprout", "horn" };
 
-        class Pal { public int p; public float x, y, R, t, dur, tx, face = 1f, hop, jx0, jy0, jx1, jy1, blink; public int jp, seed; public string st = "idle", feat; public Color tint; }
+        class Pal { public int p; public float x, y, R, t, dur, tx, face = 1f, hop, sw, swv, px = -1f, py, jx0, jy0, jx1, jy1, blink; public int jp, seed; public string st = "idle", feat; public Color tint; }
         readonly List<Pal> _pals = new List<Pal>();
         readonly List<Vector4> _ledgesOn = new List<Vector4>();
         int _palCount = -1;
@@ -254,7 +254,17 @@ namespace SlimeEscape
                 float look = (a.st == "idle" && Mathf.Sin(now * 0.5f + a.seed) > 0.7f) ? -1f : a.face;   // 가끔 시범 판(왼쪽) 쪽을 본다
                 bool blink = ((now + a.blink) % 4.2f) < 0.13f;
                 float R = baseR * a.R;
-                PalDraw(a.x * w, a.y * h - a.hop * R, R, a.tint, a.feat, sq, look, blink, fade);
+                //  (10-18 손맛) 머리 장식이 늦게 따라 흔들린다 — 걷거나 뛴 반대쪽으로 기울었다 선다
+                float sx = a.x * w, sy = a.y * h - a.hop * R;
+                if (dt > 0f && a.px >= 0f)
+                {
+                    float vx = (sx - a.px) / dt / R, vy = (sy - a.py) / dt / R;
+                    float want = Mathf.Clamp(vx * 4f + vy * 1.5f * a.face, -30f, 30f);
+                    a.swv += ((want - a.sw) * 140f - a.swv * 9f) * dt;
+                    a.sw += a.swv * dt;
+                }
+                a.px = sx; a.py = sy;
+                PalDraw(sx, sy, R, a.tint, a.feat, sq, look, blink, fade, a.sw);
             }
 
             //  🔴 (10-11 루프) 친구 수 — 왼쪽 위 알약에 **얼굴 아이콘 + 숫자**만 (시안의 「친구 N」, 글자는 안 늘린다)
@@ -301,7 +311,7 @@ namespace SlimeEscape
         }
 
         /// 친구 한 마리 (화면 좌표). bottom = 발 닿는 높이
-        void PalDraw(float cx, float bottom, float R, Color tint, string feat, float sq, float look, bool blink, float a)
+        void PalDraw(float cx, float bottom, float R, Color tint, string feat, float sq, float look, bool blink, float a, float sway = 0f)
         {
             float bw = R * 2f * (1f + sq), bh = R * 1.84f * (1f - sq);
             var body = new Rect(cx - bw * 0.5f, bottom - bh, bw, bh);
@@ -319,13 +329,16 @@ namespace SlimeEscape
                 if (blink) Shape(new Rect(x - e * 0.6f, ey + e * 0.35f, e * 1.2f, Mathf.Max(1f, e * 0.3f)), ink, Solid(Color.white));
                 else Shape(new Rect(x - e * 0.5f, ey, e, e), ink, disc);
             }
-            PalFeature(cx, topY, R, feat, a);
+            PalFeature(cx, topY, R, feat, a, sway);
         }
 
-        void PalFeature(float cx, float topY, float R, string feat, float a)
+        void PalFeature(float cx, float topY, float R, string feat, float a, float sway = 0f)
         {
             var disc = PixelSprites.Disc().texture;
             var dia = PixelSprites.Diamond().texture;
+            //  장식은 머리에 붙은 자리를 축으로 기운다
+            var m0 = GUI.matrix;
+            if (Mathf.Abs(sway) > 0.05f) GUIUtility.RotateAroundPivot(sway, new Vector2(cx, topY));
             var m = GUI.matrix;
             var leaf = LeafCol; leaf.a = a;
             switch (feat)
@@ -367,7 +380,7 @@ namespace SlimeEscape
                     break;
                 }
             }
-            GUI.matrix = m;
+            GUI.matrix = m0;
         }
     }
 }

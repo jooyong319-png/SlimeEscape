@@ -15,8 +15,9 @@ namespace SlimeEscape
     public partial class SnakeController
     {
         //  Warp 포탈 · Slide 얼음 미끄러짐 · Push 상자 밀기 · Crack 금 간 바닥 부서짐 (09-16, 다듬기 3단계)
-        enum Sfx { Step, Eat, Land, Door, Undo, Tap, Locked, Warp, Slide, Push, Crack }
-        const int SfxCount = 11;
+        //  Seat 홈 칸 하나 채움 (10-18) — 그 문에서 몇 번째 칸인지에 따라 높이가 올라간다
+        enum Sfx { Step, Eat, Land, Door, Undo, Tap, Locked, Warp, Slide, Push, Crack, Seat }
+        const int SfxCount = 12;
         //  ⚠️ **직렬화하지 않는다** (09-15). 에디터가 스크립트를 다시 읽을 때 private 배열을
         //     null 이 아니라 **빈 배열**로 되살려서, `_sfx == null` 검사를 지나 _sfxSrc[0] 에서
         //     IndexOutOfRange 가 걸음마다 났다 (41판 정답 재생 중에 잡혔다).
@@ -111,6 +112,9 @@ namespace SlimeEscape
                 float grit = lp2 * (0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * 38f * t)) * Mathf.Exp(-t * 14f);
                 return Blip(t, 120f, 90f, 0.12f, 20f) * 0.22f + grit * 0.9f;
             });
+            //  홈 칸 — 맑고 짧은 "똥". 칸마다 높아져서 "거의 다 찼다"가 귀로 들린다
+            _sfx[(int)Sfx.Seat] = Bake("seat", 0.14f, t =>
+                (Blip(t, 700f, 760f, 0.05f, 28f) + 0.35f * Blip(t, 1400f, 1520f, 0.05f, 40f)) * 0.10f);
             //  금 간 바닥 — 짧고 마른 "빠직". 되돌릴 수 없는 일이 났다는 걸 귀로 안다
             var rc = new System.Random(3);
             _sfx[(int)Sfx.Crack] = Bake("crack", 0.20f, t =>

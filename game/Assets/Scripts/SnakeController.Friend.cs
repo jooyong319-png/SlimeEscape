@@ -21,6 +21,9 @@ namespace SlimeEscape
         SpriteRenderer _frBody, _frEyeL, _frEyeR, _frLeaf, _frLeaf2, _frStem, _crInk, _crFill, _crRim, _crShine, _crGlow;
         //  (10-10 루프) 머리 장식 — 로비 친구와 같은 다섯 가지 (Lobby.cs Feats). 판마다 하나
         string _frFeat = "leaf";
+        //  (10-18 손맛) 머리 장식 늦게 따라오기 — 좌우 기울기 · 위아래 펄럭 (용수철)
+        Vector2 _frSwayPrev;
+        float _frSway, _frSwayV, _frFlap, _frFlapV;
         static readonly Color HornCol = new Color(0.85f, 0.87f, 0.89f, 1f);
         static readonly Color BowCol = new Color(0.91f, 0.88f, 0.83f, 1f);
         readonly List<(SpriteRenderer sr, Vector2 v, float spin)> _shards = new List<(SpriteRenderer, Vector2, float)>();
@@ -303,6 +306,19 @@ namespace SlimeEscape
             _frLeaf2.enabled = on && (_frFeat == "sprout" || _frFeat == "bow");
             _frStem.enabled = on && _frFeat == "sprout";
             if (!on) return;
+            //  (10-18 손맛) 장식은 몸보다 **늦게** 따라온다 — 움직인 쪽 반대로 기울었다 출렁이며 선다
+            {
+                float fdt = Mathf.Min(0.05f, Time.deltaTime);
+                Vector2 fv = fdt > 0f ? (at - _frSwayPrev) / fdt : Vector2.zero;
+                if ((at - _frSwayPrev).sqrMagnitude > 1f) fv = Vector2.zero;   // 순간이동은 무시
+                _frSwayPrev = at;
+                float want = Mathf.Clamp(-fv.x * 9f, -28f, 28f);
+                float wantF = Mathf.Clamp(fv.y * 5f, -20f, 20f);
+                _frSwayV += ((want - _frSway) * 140f - _frSwayV * 9f) * fdt;
+                _frSway += _frSwayV * fdt;
+                _frFlapV += ((wantF - _frFlap) * 160f - _frFlapV * 10f) * fdt;
+                _frFlap += _frFlapV * fdt;
+            }
             const float R = 0.52f;
             float w = R * (1f + sq), h = R * 0.92f * (1f - sq);
             _frBody.transform.position = new Vector3(at.x, at.y - (R * 0.92f - h) * 0.5f, 0f);
@@ -318,7 +334,7 @@ namespace SlimeEscape
                 case "leaf":
                     _frLeaf.transform.position = new Vector3(at.x + w * 0.18f, top + 0.03f, -0.001f);
                     _frLeaf.transform.localScale = new Vector3(0.26f, 0.12f, 1f);
-                    _frLeaf.transform.rotation = Quaternion.Euler(0, 0, 32f);
+                    _frLeaf.transform.rotation = Quaternion.Euler(0, 0, 32f + _frSway + _frFlap);
                     break;
                 case "sprout":
                     _frStem.transform.position = new Vector3(at.x, top + 0.06f, -0.001f);
@@ -326,19 +342,20 @@ namespace SlimeEscape
                     _frLeaf.transform.position = new Vector3(at.x - 0.075f, top + 0.13f, -0.001f);
                     _frLeaf2.transform.position = new Vector3(at.x + 0.075f, top + 0.13f, -0.001f);
                     _frLeaf.transform.localScale = _frLeaf2.transform.localScale = new Vector3(0.15f, 0.07f, 1f);
-                    _frLeaf.transform.rotation = Quaternion.Euler(0, 0, 22f);
-                    _frLeaf2.transform.rotation = Quaternion.Euler(0, 0, -22f);
+                    _frLeaf.transform.rotation = Quaternion.Euler(0, 0, 22f + _frSway + _frFlap);
+                    _frLeaf2.transform.rotation = Quaternion.Euler(0, 0, -22f + _frSway - _frFlap);
                     break;
                 case "horn":
                     _frLeaf.transform.position = new Vector3(at.x, top + 0.06f, -0.001f);
                     _frLeaf.transform.localScale = new Vector3(0.10f, 0.20f, 1f);
-                    _frLeaf.transform.rotation = Quaternion.identity;
+                    _frLeaf.transform.rotation = Quaternion.Euler(0, 0, _frSway * 0.5f);
                     break;
                 case "bow":
                     _frLeaf.transform.position = new Vector3(at.x - 0.08f, top + 0.02f, -0.001f);
                     _frLeaf2.transform.position = new Vector3(at.x + 0.08f, top + 0.02f, -0.001f);
                     _frLeaf.transform.localScale = _frLeaf2.transform.localScale = new Vector3(0.15f, 0.11f, 1f);
-                    _frLeaf.transform.rotation = _frLeaf2.transform.rotation = Quaternion.identity;
+                    _frLeaf.transform.rotation = Quaternion.Euler(0, 0, _frSway * 0.6f + _frFlap);
+                    _frLeaf2.transform.rotation = Quaternion.Euler(0, 0, _frSway * 0.6f - _frFlap);
                     break;
             }
         }

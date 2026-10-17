@@ -305,6 +305,9 @@ namespace SlimeEscape
         const float JigFall   = 0.16f;   // 떨어지는 **동안** 세로로 늘어나는 몫
         float _jigX, _jigY;              // 가로·세로 세기 (서로 반대다)
         float _jigT = 99f;               // 친 뒤 지난 시간
+        //  (10-18 손맛) 벽에 막힌 걸음 — 방향 · 친 시각 · 세기 (같은 쪽 연달아면 반)
+        Vector2 _bumpDir;
+        float _bumpAt = -9f, _bumpAmp = 1f;
 
         /// 지금 이 순간 출렁이는 몫. 친 뒤 시간이 지나면 0 으로 잦아든다.
         void Jig(float ax, float ay)
@@ -617,6 +620,9 @@ namespace SlimeEscape
         //  🔴 잠긴 판을 누르면 **그 마디가 도리질한다** (09-13). 전엔 아무 반응이 없어서 눌린 건지도 몰랐다.
         int _lockShake = -1;
         float _lockShakeAt = -9f;
+        //  (10-18 손맛) 판 고르기 마디가 튀어나오는 박자 — 연 시각 · 마지막으로 그린 프레임 · 그때 굴
+        float _menuOpenAt = -9f;
+        int _menuFrame = -9, _menuPopCh = -1;
 
         // ---- 깬 뒤 결과 화면 ----
         // 🔴 깨자마자 다음 판으로 넘기면 "해냈다"가 없다. 별을 하나씩 찍어 보여주고 넘어간다.

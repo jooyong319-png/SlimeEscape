@@ -102,6 +102,17 @@ namespace SlimeEscape
                 }
             }
 
+            //  (10-18 손맛) 벽에 막힌 걸음 — 머리가 0.15칸 밀렸다 0.12초 만에 돌아온다. 뒤 마디일수록 덜
+            {
+                float bu = (Time.time - _bumpAt) / 0.12f;
+                if (bu >= 0f && bu < 1f)
+                {
+                    float push = 0.15f * _bumpAmp * Mathf.Sin(bu * Mathf.PI);
+                    for (int i = 0; i < _st.Length && i < 4; i++)
+                        _segPos[i] += _bumpDir * push * (1f - i * 0.3f);
+                }
+            }
+
             for (int i = 0; i < _st.Length; i++)
             {
                 float s = K.segmentSize;
