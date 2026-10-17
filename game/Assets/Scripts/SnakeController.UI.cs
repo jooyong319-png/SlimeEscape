@@ -122,8 +122,12 @@ namespace SlimeEscape
                 Shape(new Rect(w * 0.5f - cw * 0.5f, top, cw, bot - top), card, PixelSprites.Soft().texture);
             }
 
-            var big = new GUIStyle(_sBig) { alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(0, h * 0.5f - 128f * _uiScale, w, 36f * _uiScale), "CLEAR", big);
+            //  (10-18 다듬기 루프 2) 가는 글자 → 메뉴와 같은 굵은 글자 + 테 (문구는 그대로 — 바꾸는 건 사장님 몫)
+            var big = new GUIStyle(_sBig) { alignment = TextAnchor.MiddleCenter, fontSize = Px(32f * _uiScale) };
+            if (_menuFont != null) big.font = _menuFont;
+            InkText(new Rect(0, h * 0.5f - 134f * _uiScale, w, 46f * _uiScale), "CLEAR", big, new Color(0.90f, 0.93f, 0.91f, 1f), 1f);
+            var lineS = new GUIStyle(_sMid) { fontSize = Px(18f * _uiScale) };
+            if (_menuFont != null) lineS.font = _menuFont;
 
             for (int k = 0; k < 3; k++)
             {
@@ -169,7 +173,7 @@ namespace SlimeEscape
                 var lr = new Rect(0, sy + sz + 14f * _uiScale, w, 24f * _uiScale);
                 if (_L != null && _L.Star >= 0)
                 {
-                    float lw = _sMid.CalcSize(new GUIContent(line)).x, ic = 22f * _uiScale, gapI = 12f * _uiScale;
+                    float lw = lineS.CalcSize(new GUIContent(line)).x, ic = 22f * _uiScale, gapI = 12f * _uiScale;
                     lr.x = -(ic + gapI) * 0.5f;
                     var fir = new Rect(w * 0.5f + lw * 0.5f + lr.x + gapI, lr.y + (lr.height - ic) * 0.5f, ic, ic);
                     //  (10-12 시안 A) 친구가 날아간 뒤 결과 카드의 친구 얼굴이 한 번 반짝 — "로비에 도착"
@@ -181,11 +185,14 @@ namespace SlimeEscape
                     }
                     FriendIcon(fir, _resultStar);
                 }
-                GUI.Label(lr, line, _sMid);
+                InkText(lr, line, lineS, new Color(0.80f, 0.84f, 0.83f, 1f), 1f);
 
                 if (_resultBest)
-                    GUI.Label(new Rect(0, sy + sz + 40f * _uiScale, w, 22f * _uiScale),
-                              "새 기록", _sSmall);
+                {
+                    var bs = new GUIStyle(_sSmall) { fontSize = Px(15f * _uiScale) };
+                    if (_menuFont != null) bs.font = _menuFont;
+                    InkText(new Rect(0, sy + sz + 42f * _uiScale, w, 22f * _uiScale), "새 기록", bs, StarLit, 1f);
+                }
             }
 
             GUI.matrix = mCard;
