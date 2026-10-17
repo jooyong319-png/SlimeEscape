@@ -1137,19 +1137,23 @@ namespace SlimeEscape
             //     뒤의 판을 비추는 게 아니라, 시범 인스턴스로 **작은 판 하나**를 따로 돌린다 —
             //     그래야 큰 판이 비쳐서 지저분해지는 일이 없다.
             float sw2 = w * 0.34f, sh2 = h * 0.34f;
-            float sx2 = w * 0.055f, sy2 = h - h * 0.09f - sh2;
+            //  (10-18) 0.055 → 0.09 — 굴 방 왼쪽 벽에 걸려 벽 테가 시범 판 자리만큼 끊겨 보였다
+            float sx2 = w * 0.09f, sy2 = h - h * 0.09f - sh2;
 
+            //  (10-18) 방 그림을 먼저 굽는다 — 시범 판 바탕색(_roomDemoCol)이 여기서 정해진다
+            var room = LobbyRoomTex((int)w, (int)h, new Rect(sx2, sy2, sw2, sh2));
             if (_guide != null && _guideCam != null)
             {
-                if (_guideSlide != GuideTitle)
+                if (_guideSlide != GuideTitle || _guide.DemoEdge != _roomDemoCol)
                 {
                     _guideSlide = GuideTitle;
-                    _guide.DemoEdge = CaveLift(CaveOf(1));
+                    _guide.DemoEdge = _roomDemoCol;   // 시범 판 둘레도 방 색으로 (네모가 안 보이게)
                     _guide.SetupDemo(_guideCam, TitleMap, TitleKeys, _gravity);
                 }
                 //  🔴 배경을 타이틀과 **같은 색**으로. 안내판 무대 색(StageBg) 이면
                 //     여기서 네모난 상자로 떠 보인다.
-                _guideCam.backgroundColor = CaveLift(CaveOf(1));   // (10-09) 타이틀 바탕과 같은 색
+                //  (10-18) 로비가 굴 속 방이 됐다 — 시범 판 바탕은 **방 속 그 자리 색** (LobbyRoomTex 가 잰다)
+                _guideCam.backgroundColor = _roomDemoCol;
                 _guideCam.rect = new Rect(sx2 / w, 1f - (sy2 + sh2) / h, sw2 / w, sh2 / h);
                 _guideCam.enabled = true;
             }
@@ -1173,11 +1177,12 @@ namespace SlimeEscape
                 new Rect(0, sy2 + sh2, w, h - sy2 - sh2),
                 new Rect(0, sy2, sx2, sh2),
                 new Rect(sx2 + sw2, sy2, w - sx2 - sw2, sh2) };
+            //  🔴 (10-18 사장님 시안 A) 흐린 덩어리(CaveBackdrop) → **굴 속 넓은 방** 그림 (SnakeController.LobbyRoom.cs)
             foreach (var piece in pieces)
             {
                 if (piece.width <= 1f || piece.height <= 1f) continue;
                 GUI.BeginGroup(piece);
-                CaveBackdrop(new Rect(-piece.x, -piece.y, w, h), 1, true);
+                GUI.DrawTexture(new Rect(-piece.x, -piece.y, w, h), room);
                 GUI.EndGroup();
             }
 
@@ -1188,7 +1193,7 @@ namespace SlimeEscape
             {
                 var fade = PixelSprites.Fade().texture;
                 float fw = sw2 * 0.24f, fh = sh2 * 0.24f;
-                GUI.color = CaveLift(CaveOf(1));
+                GUI.color = _roomDemoCol;
                 GUI.DrawTextureWithTexCoords(new Rect(sx2, sy2, fw, sh2), fade, new Rect(0, 0, 1, 1));            // 왼
                 GUI.DrawTextureWithTexCoords(new Rect(sx2 + sw2 - fw, sy2, fw, sh2), fade, new Rect(1, 0, -1, 1)); // 오른
                 var m = GUI.matrix;
@@ -1203,6 +1208,8 @@ namespace SlimeEscape
                 GUI.matrix = m;
                 GUI.color = Color.white;
             }
+            //  (10-18) 천장에서 물이 똑똑 — 로고 · 메뉴 · 친구보다 뒤
+            LobbyDrips(w, h);
         }
 
         void Title(float w, float h)

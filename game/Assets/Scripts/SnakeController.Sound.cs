@@ -16,8 +16,9 @@ namespace SlimeEscape
     {
         //  Warp 포탈 · Slide 얼음 미끄러짐 · Push 상자 밀기 · Crack 금 간 바닥 부서짐 (09-16, 다듬기 3단계)
         //  Seat 홈 칸 하나 채움 (10-18) — 그 문에서 몇 번째 칸인지에 따라 높이가 올라간다
-        enum Sfx { Step, Eat, Land, Door, Undo, Tap, Locked, Warp, Slide, Push, Crack, Seat }
-        const int SfxCount = 12;
+        //  Drip 로비 천장 물방울 (10-18)
+        enum Sfx { Step, Eat, Land, Door, Undo, Tap, Locked, Warp, Slide, Push, Crack, Seat, Drip }
+        const int SfxCount = 13;
         //  ⚠️ **직렬화하지 않는다** (09-15). 에디터가 스크립트를 다시 읽을 때 private 배열을
         //     null 이 아니라 **빈 배열**로 되살려서, `_sfx == null` 검사를 지나 _sfxSrc[0] 에서
         //     IndexOutOfRange 가 걸음마다 났다 (41판 정답 재생 중에 잡혔다).
@@ -115,6 +116,9 @@ namespace SlimeEscape
             //  홈 칸 — 맑고 짧은 "똥". 칸마다 높아져서 "거의 다 찼다"가 귀로 들린다
             _sfx[(int)Sfx.Seat] = Bake("seat", 0.14f, t =>
                 (Blip(t, 700f, 760f, 0.05f, 28f) + 0.35f * Blip(t, 1400f, 1520f, 0.05f, 40f)) * 0.10f);
+            //  물방울 — 아주 작고 맑은 "똑". 높이 시작해 빨리 내려앉는다 (로비 배경 소리라 제일 작다)
+            _sfx[(int)Sfx.Drip] = Bake("drip", 0.12f, t =>
+                (Blip(t, 1700f, 820f, 0.025f, 55f) + 0.4f * Blip(t - 0.012f, 2400f, 1300f, 0.02f, 80f)) * 0.07f);
             //  금 간 바닥 — 짧고 마른 "빠직". 되돌릴 수 없는 일이 났다는 걸 귀로 안다
             var rc = new System.Random(3);
             _sfx[(int)Sfx.Crack] = Bake("crack", 0.20f, t =>
