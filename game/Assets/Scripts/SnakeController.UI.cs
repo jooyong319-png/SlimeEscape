@@ -1427,7 +1427,7 @@ namespace SlimeEscape
             //  🔴 (10-09 디테일 루프 7) 설명 묶음을 **글 길이에 맞춰 가운데**에 둔다.
             //     전에는 왼쪽 끝(가운데 - 320)에 붙어 있어 제목 · 조작 줄(가운데 정렬)과 어긋나 왼쪽으로 쏠렸다.
             string[] lines = { "이게 나. 한 칸씩 움직인다", "조각을 먹으면 몸이 길어진다",
-                               "여기를 몸으로 채운다  —  남아도 모자라도 안 된다", "머리의 마름모가 여기 앉아야 끝난다" };
+                               "여기를 몸으로 채운다. 남아도 모자라도 안 된다", "머리의 마름모가 여기 앉아야 끝난다" };
             float maxW = 0f;
             foreach (var ln in lines) maxW = Mathf.Max(maxW, _sMid.CalcSize(new GUIContent(ln)).x);
             float blockW = s * 1.5f + maxW;
@@ -1437,13 +1437,18 @@ namespace SlimeEscape
             //  ⚠️ (10-09) 0.94 로 덮었더니 뒤 판이 **흐린 네모로 비쳐** 지저분했다 → 완전히 덮는다.
             var veil = BgCol; veil.a = 1f;
             Tex(new Rect(0, 0, w, h), veil);
+            //  (10-18 다듬기 루프 3) 단색 덮개 → 로비와 같은 **굴 속 방** (설명 카드는 그 위에 또렷하게)
+            GUI.DrawTexture(new Rect(0, 0, w, h), LobbyRoomTex((int)w, (int)h, Rect.zero));
             //  설명 네 줄 뒤에 옅은 카드 — 한 묶음으로 읽히게
             var cardR = new Rect(x - s * 0.9f, y - s * 0.75f, blockW + s * 1.8f, gap * 3f + s * 2.5f);
             InkBehind(cardR, PixelSprites.Soft().texture, 1f);
             Shape(cardR, veil, PixelSprites.Soft().texture);   // 카드는 반투명이라 테두리 판이 비치지 않게 바탕을 한 겹 다시
             Shape(cardR, new Color(1f, 1f, 1f, 0.045f), PixelSprites.Soft().texture);
 
-            GUI.Label(new Rect(0, y - gap * 2.0f, w, s * 1.4f), "슬라임 탈출", _sBig);
+            //  (10-18 다듬기 루프 3) 제목도 메뉴와 같은 굵은 글자 + 테
+            var tS = new GUIStyle(_sBig) { fontSize = Px(Mathf.Clamp(s * 0.85f, 22f, 44f)) };
+            if (_menuFont != null) tS.font = _menuFont;
+            InkText(new Rect(0, y - gap * 2.1f, w, s * 1.6f), "슬라임 탈출", tS, new Color(0.90f, 0.93f, 0.91f, 1f), 1f);
 
             //  글 폭은 **화면 안에서** 잰다 — 620 고정이라 세로 폰(390)에서 오른쪽이 잘렸다 (09-13).
             float tw = w - (x + s * 1.5f) - 16f;
