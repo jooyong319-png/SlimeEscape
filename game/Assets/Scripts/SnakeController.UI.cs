@@ -23,7 +23,7 @@ namespace SlimeEscape
         ///    브라우저에 한글이 없어 전부 네모로 깨진다. 에디터에선 절대 재현 안 된다.
         ///    그래서 한글이 든 폰트를 프로젝트 안에 넣고 GUIStyle마다 직접 지정한다.
         ///    ⚠ Resources/Fonts/kr.ttf 는 지금 재배포 불가 폰트다 — 그 폴더의 README 참고.
-        Font _krFont;
+        Font _krFont, _menuFont;
 
         /// 손가락용 방향 패드 + 되돌리기/다시. 🔴 판 하나에 100걸음을 넘기므로
         /// 버튼이 커야 한다 — 작은 버튼은 그 자체가 난이도가 된다.
@@ -812,24 +812,27 @@ namespace SlimeEscape
         bool BtnText(Rect r, string label, bool on = true)
         {
             bool hot = on && r.Contains(Event.current.mousePosition);
+            //  🔴 (10-18 사장님 시안 A) 로고처럼 **굵은 글자 + 검은 테**. 가는 글자만 떠 있어 딴 게임 같았다.
+            //     고른 줄은 슬라임 초록 + 초록 마름모
             var ls = new GUIStyle(_sMid)
             {
-                fontSize = Px(Mathf.Clamp(r.height * 0.46f, 14f, 24f)),
+                fontSize = Px(Mathf.Clamp(r.height * 0.56f, 16f, 30f)),
                 alignment = TextAnchor.MiddleRight,
             };
-            ls.normal.textColor = !on ? new Color(1, 1, 1, 0.26f)
-                                : hot ? Color.white
-                                      : new Color(1, 1, 1, 0.76f);
-            GUI.Label(r, label, ls);
+            if (_menuFont != null) ls.font = _menuFont;
+            var fill = !on ? new Color(0.90f, 0.93f, 0.91f, 0.30f)
+                     : hot ? BodyCol
+                           : new Color(0.90f, 0.93f, 0.91f, 1f);
+            InkText(r, label, ls, fill, on ? 1f : 0.35f);
 
             if (hot)
             {
                 //  글자가 오른쪽에 붙어 있으니 표는 **글자 폭을 재서** 그 왼쪽에 둔다
                 float tw = ls.CalcSize(new GUIContent(label)).x;
                 float d = r.height * 0.26f;
-                Shape(new Rect(r.xMax - tw - d * 1.9f, r.center.y - d * 0.58f,
-                               d * 0.80f, d * 1.16f), FrameCol,
-                      PixelSprites.Diamond().texture);
+                var dr = new Rect(r.xMax - tw - d * 2.1f, r.center.y - d * 0.62f, d * 0.86f, d * 1.24f);
+                InkRing(dr, PixelSprites.Diamond().texture, 1f);
+                Shape(dr, BodyCol, PixelSprites.Diamond().texture);
             }
             bool click = on && GUI.Button(r, GUIContent.none, GUIStyle.none);
             if (click) Play(Sfx.Tap);
@@ -840,6 +843,22 @@ namespace SlimeEscape
         /// 시작 연출을 켠다. 🔴 여기서 게임으로 넘어가지 **않는다** —
         /// 슬라임이 홈에 들어가고 빨려드는 걸 다 보여준 뒤에 넘어간다.
         /// </summary>
+        /// 글자 + 검은 테 (로고 · 메뉴와 같은 그림체). 테는 둘레 16 방향으로 한 번씩 찍는다
+        void InkText(Rect r, string text, GUIStyle st, Color fill, float inkA)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            float o = Mathf.Max(1.5f, st.fontSize * 0.085f);
+            var ink = InkCol; ink.a = inkA;
+            st.normal.textColor = ink;
+            for (int k = 0; k < 16; k++)
+            {
+                float a = k * Mathf.PI / 8f;
+                GUI.Label(new Rect(r.x + Mathf.Cos(a) * o, r.y + Mathf.Sin(a) * o, r.width, r.height), text, st);
+            }
+            st.normal.textColor = fill;
+            GUI.Label(r, text, st);
+        }
+
         void StartShowBegin(int what)
         {
             _startWhat = what;
@@ -916,33 +935,175 @@ namespace SlimeEscape
 
                 float cx = r.x + s.u * r.width;
                 float cy = r.y + s.v * r.height - rise;
+                //  (10-18) 글자판 로고 — 거품도 제 글자를 따라 뜨고 늘고 준다
+                var LL = LogoArt.Letters;
+                if (LL != null && s.letter >= 0 && s.letter < LL.Length)
+                {
+                    LogoLetterXf(s.letter, LL.Length, Time.unscaledTime, out float lift, out float lsx, out float lsy, out float la);
+                    if (la < 0.99f) continue;
+                    var pl = LL[s.letter].place;
+                    float lx = r.x + (pl.x + pl.width * 0.5f) * r.width, lb = r.y + (pl.y + pl.height) * r.height;
+                    cx = lx + (cx - lx) * lsx;
+                    cy = lb - lift * r.height + (cy - lb) * lsy;
+                }
                 var c = dim; c.a = LogoArt.BubbleMix * grow * fade;
                 Shape(new Rect(cx - rad, cy - rad, rad * 2f, rad * 2f), c, disc);
             }
 
         }
 
-        /// (10-18 시안 D) 로고의 i 점 자리에 앉은 친구 — 숨 쉬고 · 깜빡이고 · 가끔 통 뛴다
+        // ---------------- 로고 애니 (10-18 사장님 "로고도 화질 좋게 애니도") ----------------
+        //  🔴 글자마다 따로: ① 처음 뜰 때 하나씩 떨어져 철퍽 ② 6초마다 왼쪽부터 한 번 출렁
+        //     ③ 누르면 그 글자가 흔들리고 친구가 높이 뛴다. 친구는 마지막에 i 위로 톡 떨어진다.
+        //  ⚠️ 처음 뜨는 연출은 **한 번만** (설정 갔다 올 때마다 다시 떨어지면 거슬린다)
+        float _logoIntroAt = -1f, _logoPokeAt = -9f, _logoFriendPokeAt = -9f;
+        int _logoPoke = -1;
+        const float LogoDropGap = 0.06f, LogoDropT = 0.30f, LogoIntroLead = 0.20f;
+
+        /// 글자 i 의 지금 모양 — 위로 뜬 높이(로고 높이 비율) · 가로 · 세로 배율 · 보이는 정도
+        void LogoLetterXf(int i, int n, float now, out float lift, out float sx, out float sy, out float a)
+        {
+            lift = 0f; sx = sy = 1f; a = 1f;
+            float t0 = _logoIntroAt + LogoIntroLead + i * LogoDropGap;
+            float u = (now - t0) / LogoDropT;
+            if (u < 0f) { a = 0f; return; }
+            if (u < 1f)
+            {
+                //  위에서 점점 빨라지며 떨어진다 (세로로 늘어난 채)
+                lift = 1.6f * (1f - u * u);
+                sy = 1f + 0.18f * u; sx = 1f - 0.10f * u;
+                a = Mathf.Clamp01(u * 4f);
+                return;
+            }
+            //  닿은 뒤 — 납작해졌다 출렁이며 선다 (게임 착지와 같은 성질)
+            float tl = now - (t0 + LogoDropT);
+            float j = Mathf.Exp(-tl * 6f) * Mathf.Cos(tl * 2.4f * 6.2832f);
+            sy = 1f - 0.26f * j; sx = 1f + 0.20f * j;
+
+            //  6초마다 물결 — 처음 연출이 끝난 뒤부터
+            float introEnd = _logoIntroAt + LogoIntroLead + n * LogoDropGap + LogoDropT + 1.2f;
+            if (now > introEnd)
+            {
+                float wt = Mathf.Repeat(now - introEnd, 6f) - i * 0.07f;
+                if (wt > 0f && wt < 0.42f)
+                {
+                    float b = Mathf.Sin(wt / 0.42f * Mathf.PI);
+                    lift += 0.10f * b;
+                    sy *= 1f + 0.06f * b; sx *= 1f - 0.04f * b;
+                }
+            }
+            //  누른 글자 (이웃은 반만)
+            if (_logoPoke >= 0)
+            {
+                float pt = now - _logoPokeAt;
+                int dd = Mathf.Abs(i - _logoPoke);
+                if (pt < 1.2f && dd <= 2)
+                {
+                    float k = dd == 0 ? 1f : dd == 1 ? 0.45f : 0.18f;
+                    float pj = Mathf.Exp(-(pt - dd * 0.05f) * 5f) * Mathf.Sin(Mathf.Max(0f, pt - dd * 0.05f) * 3.2f * 6.2832f);
+                    sy *= 1f + 0.22f * k * pj; sx *= 1f - 0.16f * k * pj;
+                }
+            }
+        }
+
+        /// 글자 자리(로고 안 비율)를 지금 그릴 화면 자리로. 밑동 가운데를 축으로 늘고 준다
+        Rect LogoLetterRect(Rect logoR, Rect place, float lift, float sx, float sy)
+        {
+            float x = logoR.x + place.x * logoR.width, y = logoR.y + place.y * logoR.height;
+            float w = place.width * logoR.width, h = place.height * logoR.height;
+            float cx = x + w * 0.5f, by = y + h - lift * logoR.height;
+            return new Rect(cx - w * sx * 0.5f, by - h * sy, w * sx, h * sy);
+        }
+
+        /// 로고 그리기 — 글자판이면 글자마다, 아니면 옛 한 장
+        void LogoDraw(Rect logoR, float fade)
+        {
+            var L = LogoArt.Letters;
+            if (L == null) { Shape(logoR, new Color(1, 1, 1, 0.96f * fade), LogoArt.Get()); LogoLife(logoR, 0.96f * fade); return; }
+            float now = Time.unscaledTime;
+            if (_logoIntroAt < 0f) _logoIntroAt = now;
+
+            //  누르기 — 가장 가까운 글자
+            var ev = Event.current;
+            if (ev != null && ev.type == EventType.MouseDown && logoR.Contains(ev.mousePosition))
+            {
+                float best = 1e9f; int bi = -1;
+                for (int i = 0; i < L.Length; i++)
+                {
+                    float cx = logoR.x + (L[i].place.x + L[i].place.width * 0.5f) * logoR.width;
+                    float d = Mathf.Abs(cx - ev.mousePosition.x);
+                    if (d < best) { best = d; bi = i; }
+                }
+                _logoPoke = bi; _logoPokeAt = now; _logoFriendPokeAt = now;
+                Play(Sfx.Land, 0.5f, 1.15f + 0.03f * bi);
+            }
+            if (ev != null && ev.type != EventType.Repaint) return;
+
+            var tex = LogoArt.Get();
+            var col = new Color(1, 1, 1, 0.96f * fade);
+            //  🔴 테를 **전부** 깐 뒤 칠을 얹는다 — 글자마다 테+칠을 그리면 옆 글자 테가 칠을 덮는다
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < L.Length; i++)
+                {
+                    LogoLetterXf(i, L.Length, now, out float lift, out float sx, out float sy, out float a);
+                    if (a <= 0.01f) continue;
+                    var c = col; c.a *= a;
+                    GUI.color = c;
+                    GUI.DrawTextureWithTexCoords(LogoLetterRect(logoR, L[i].place, lift, sx, sy), tex, pass == 0 ? L[i].uvInk : L[i].uvFill);
+                }
+            GUI.color = Color.white;
+            LogoLife(logoR, 0.96f * fade);
+            if (LogoArt.HasFriend) LogoFriend(logoR, fade);
+        }
+
+        /// (10-18 시안 D) 로고의 i 점 자리에 앉은 친구 — 숨 쉬고 · 깜빡이고 · 가끔 통 뛴다.
+        /// 마지막 글자가 떨어진 뒤 톡 떨어져 앉고, 로고를 누르면 높이 뛴다
         void LogoFriend(Rect logoR, float fade)
         {
             if (Event.current != null && Event.current.type != EventType.Repaint) return;
             float t = Time.unscaledTime;
+            var L = LogoArt.Letters;
+            int fl = LogoArt.FriendLetter;
             float R = LogoArt.FriendR * logoR.height;
             float cx = logoR.x + LogoArt.FriendU * logoR.width;
             float bottom = logoR.y + LogoArt.FriendV * logoR.height;
-            //  5.2초마다 한 번 뛴다 (0.5초)
-            float hp = Mathf.Repeat(t, 5.2f) / 0.5f;
-            float hop = 0f, sq = 0.035f * Mathf.Sin(t * 2.2f), sway = 0f;
-            if (hp < 1f)
+            float a = 0.96f * fade;
+            //  앉은 글자를 따라 오르내린다 (글자 꼭대기가 움직인 만큼)
+            if (L != null && fl >= 0 && fl < L.Length)
             {
-                hop = Mathf.Sin(hp * Mathf.PI) * R * 1.3f;
-                sway = 9f * Mathf.Cos(hp * Mathf.PI);     // 오를 때 장식이 뒤로 · 내릴 때 앞으로
-                if (hp < 0.12f) sq = 0.18f * (1f - hp / 0.12f);
+                LogoLetterXf(fl, L.Length, t, out float lift, out float sx, out float sy, out float la);
+                var pl = L[fl].place;
+                float topNow = LogoLetterRect(logoR, pl, lift, sx, sy).y, top0 = logoR.y + pl.y * logoR.height;
+                bottom += topNow - top0;
             }
-            else if (hp < 1.4f) sq = 0.20f * (1f - (hp - 1f) / 0.4f);   // 내려앉으며 눌림
+            float hop = 0f, sq = 0.035f * Mathf.Sin(t * 2.2f), sway = 0f;
+            //  처음 — 글자가 다 떨어진 뒤 위에서 톡
+            float fin = _logoIntroAt + LogoIntroLead + (L != null ? L.Length : 0) * LogoDropGap + LogoDropT + 0.15f;
+            float fu = (t - fin) / 0.35f;
+            if (fu < 0f) return;
+            if (fu < 1f) { hop = R * 6f * (1f - fu * fu); a *= Mathf.Clamp01(fu * 4f); sq = -0.12f; }
+            else
+            {
+                float pk = (t - _logoFriendPokeAt) / 0.7f;
+                float hp = Mathf.Repeat(t - fin, 5.2f) / 0.5f;
+                if (pk >= 0f && pk < 1f)
+                {
+                    hop = Mathf.Sin(pk * Mathf.PI) * R * 3.2f;          // 눌렀을 때 — 높이
+                    sway = 14f * Mathf.Cos(pk * Mathf.PI);
+                }
+                else if (hp < 1f)
+                {
+                    hop = Mathf.Sin(hp * Mathf.PI) * R * 1.3f;
+                    sway = 9f * Mathf.Cos(hp * Mathf.PI);     // 오를 때 장식이 뒤로 · 내릴 때 앞으로
+                    if (hp < 0.12f) sq = 0.18f * (1f - hp / 0.12f);
+                }
+                else if (hp < 1.4f) sq = 0.20f * (1f - (hp - 1f) / 0.4f);   // 내려앉으며 눌림
+                float land = t - (fin + 0.35f);
+                if (land < 0.3f) sq = 0.24f * (1f - land / 0.3f);
+            }
             bool blink = Mathf.Repeat(t + 1.3f, 3.7f) < 0.13f;
             float look = Mathf.Sin(t * 0.4f) > 0.6f ? 1f : (Mathf.Sin(t * 0.4f) < -0.6f ? -1f : 0f);
-            PalDraw(cx, bottom - hop, R, FriendTints[0], "leaf", sq, look, blink, 0.96f * fade, sway);
+            PalDraw(cx, bottom - hop, R, FriendTints[0], "leaf", sq, look, blink, a, sway);
         }
 
         void TitleStage(float w, float h)
@@ -1074,9 +1235,7 @@ namespace SlimeEscape
             if (logoW > maxLogoW) { logoW = maxLogoW; logoH = logoW / LogoArt.Aspect; }
             float ly = h * 0.115f;
             var logoR = new Rect(w * 0.5f - logoW * 0.5f, ly, logoW, logoH);
-            Shape(logoR, new Color(1, 1, 1, 0.96f * fade), LogoArt.Get());
-            LogoLife(logoR, 0.96f * fade);
-            if (LogoArt.HasFriend) LogoFriend(logoR, fade);
+            LogoDraw(logoR, fade);
 
             //  ---- 고를 것 : 오른쪽 ----
             float rowH = Mathf.Clamp(h * 0.085f, 38f, 64f);
@@ -1150,9 +1309,9 @@ namespace SlimeEscape
                 fontSize = Px(Mathf.Clamp(Mathf.Min(w, h) * 0.085f, 24f, 64f)),
                 alignment = TextAnchor.MiddleCenter,
             };
-            big.normal.textColor = new Color(1, 1, 1, 0.96f);
+            if (_menuFont != null) big.font = _menuFont;   // (10-18) 메뉴와 같은 굵은 글자 + 테
             float ly2 = h * 0.17f, lh2 = big.fontSize * 1.6f;
-            GUI.Label(new Rect(0, ly2, w, lh2), "설정", big);
+            InkText(new Rect(0, ly2, w, lh2), "설정", big, new Color(0.90f, 0.93f, 0.91f, 1f), 1f);
             float tw3 = big.CalcSize(new GUIContent("설정")).x;
             var rule2 = FrameCol; rule2.a = 0.55f;
             Bar(new Rect(w * 0.5f - tw3 * 0.60f, ly2 + lh2 * 0.86f, tw3 * 1.20f,

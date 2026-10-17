@@ -342,6 +342,8 @@ namespace SlimeEscape
             //     1.0 이면 작은 13 · 중간 16 · 큰 21 — 이 게임이 처음 정한 크기 그대로다.
             _uiScale = Mathf.Clamp(Screen.height / 720f, 1.0f, 2.2f);
             _krFont = Resources.Load<Font>("Fonts/kr");
+            //  (10-18 로비 메뉴 시안 A) 메뉴 단추 · 설정 제목만 둥글고 굵은 「주아」 — 쓰는 글자만 잘라 둠 (tools/menu-font.py)
+            _menuFont = Resources.Load<Font>("Fonts/menu");
             if (_krFont == null) Debug.LogWarning("[글꼴] Resources/Fonts/kr 를 못 찾았다 — WebGL에서 한글이 깨진다");
             _sBig = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(21 * _uiScale), alignment = TextAnchor.MiddleCenter };
             _sMid = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(16 * _uiScale), alignment = TextAnchor.MiddleCenter };

@@ -1,30 +1,67 @@
 <!doctype html>
 <html><head><meta charset="utf-8">
+<!--
+  로고 글자판 뽑기 (2026-10-18, 시안 D 「i 점이 친구」)
+  글자를 **한 자씩** 뽑는다 — 게임이 글자마다 따로 움직이게 (떨어지기 · 출렁 · 누르면 흔들).
+  윗줄 = 검은 테만, 아랫줄 = 칠만. 게임은 테를 전부 깐 뒤 칠을 얹는다 (한 장으로 그린 것과 같아진다).
+  Edge 헤드리스:
+    1) --dump-dom 으로 id=m 칸의 JSON 을 받는다 → Resources/LogoSheet.json
+    2) --default-background-color=00000000 --window-size=<W>,<H> --screenshot → Resources/LogoSheet.png
+  글꼴 Fredoka 700 (OFL). i 는 점 없는 ı — 점 자리엔 게임이 친구를 그린다.
+-->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap">
 <style>html,body{margin:0;background:transparent}svg{display:block}</style></head>
 <body><div id="out"></div><pre id="m"></pre>
 <script>
-const BODY='#6fd08c', LITE='#9adeae', SHADE='#57a26d', INK='#040508';
-const W=1600, size=150;
+const WORD='SlımeEscape';
+const LITE='#9adeae', BODY='#6fd08c', SHADE='#57a26d', INK='#040508';
+const size=150, K=2.4;            // K = 그림 화소 / 글자 단위 (화질)
+const ink=size*0.11, pad=ink*0.5+3;
 function go(){
   const ns='http://www.w3.org/2000/svg';
-  const tmp=document.createElementNS(ns,'svg'); tmp.setAttribute('viewBox','0 0 2000 400'); tmp.setAttribute('width','2000'); tmp.setAttribute('height','400');
+  const tmp=document.createElementNS(ns,'svg'); tmp.setAttribute('width','3000'); tmp.setAttribute('height','600');
   document.body.appendChild(tmp);
-  const mk=(txt,extra)=>{const t=document.createElementNS(ns,'text');t.setAttribute('font-family','Fredoka');t.setAttribute('font-weight','700');t.setAttribute('font-size',size);t.textContent=txt;for(const k in extra)t.setAttribute(k,extra[k]);tmp.appendChild(t);return t;};
-  const wSl=mk('Sl').getComputedTextLength(), wI=mk('ı').getComputedTextLength();
-  const x0=100, y=250, ink=size*0.11;
-  const full=mk('SlımeEscape',{x:x0,y:y,stroke:INK,'stroke-width':ink,'stroke-linejoin':'round'});
-  const bb=full.getBBox();
+  const T=(txt,x,y)=>{const t=document.createElementNS(ns,'text');t.setAttribute('x',x);t.setAttribute('y',y);t.setAttribute('font-family','Fredoka');t.setAttribute('font-weight','700');t.setAttribute('font-size',size);t.textContent=txt;tmp.appendChild(t);return t;};
+  const x0=100, y=300;
+  const full=T(WORD,x0,y);
+  const fb=full.getBBox();
+  const xs=[]; for(let i=0;i<WORD.length;i++) xs.push(full.getStartPositionOfChar(i).x);
+  // i 점 자리 (친구) — ı 의 가운데, 허리 위
+  const iIdx=WORD.indexOf('ı');
+  const letters=[];
+  let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+  for(let i=0;i<WORD.length;i++){
+    const t=T(WORD[i],xs[i],y); const b=t.getBBox();
+    const r={x:b.x-pad,y:b.y-pad,w:b.width+pad*2,h:b.height+pad*2};
+    letters.push(r); minX=Math.min(minX,r.x); minY=Math.min(minY,r.y); maxX=Math.max(maxX,r.x+r.w); maxY=Math.max(maxY,r.y+r.h);
+  }
+  const iw=T('ı',0,0).getComputedTextLength();
   tmp.remove();
-  const pad=ink*0.5+4;
-  const bx=bb.x-pad, by=bb.y-pad, bw=bb.width+pad*2, bh=bb.height+pad*2;
-  const H=Math.round(W*bh/bw);
-  const ix=x0+wSl+wI/2, iy=y-size*0.58;
-  document.getElementById('out').innerHTML=`<svg xmlns="${ns}" width="${W}" height="${H}" viewBox="${bx} ${by} ${bw} ${bh}">
-   <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${LITE}"/><stop offset=".45" stop-color="${BODY}"/><stop offset="1" stop-color="${SHADE}"/></linearGradient></defs>
-   <text x="${x0}" y="${y}" font-family="Fredoka" font-weight="700" font-size="${size}" fill="none" stroke="${INK}" stroke-width="${ink}" stroke-linejoin="round">SlımeEscape</text>
-   <text x="${x0}" y="${y}" font-family="Fredoka" font-weight="700" font-size="${size}" fill="url(#g)">SlımeEscape</text></svg>`;
-  document.getElementById('m').textContent=JSON.stringify({W:W,H:H,dotU:(ix-bx)/bw,dotV:(iy-by)/bh,palR:17/bh,ink:ink/bh});
+  // 글자 칸을 한 줄로 늘어놓는다 (사이 6 단위)
+  const rowH=maxY-minY, gap=6;
+  let cx=gap; const cells=[];
+  letters.forEach(r=>{cells.push(cx); cx+=r.w+gap;});
+  const sheetW=Math.ceil(cx*K), sheetH=Math.ceil((rowH*2+gap*3)*K);
+  const rowY=[gap, gap*2+rowH];
+  let g='';
+  letters.forEach((r,i)=>{
+    // 칸 안에서 글자를 원래 높이 그대로 둔다 → 칸 좌표 = 원래 좌표 - (r.x, minY) + (cell, rowY)
+    const tx=cells[i]-r.x, ty0=rowY[0]-minY, ty1=rowY[1]-minY;
+    g+=`<text transform="translate(${tx} ${ty0})" x="${xs[i]}" y="${y}" font-family="Fredoka" font-weight="700" font-size="${size}" fill="none" stroke="${INK}" stroke-width="${ink}" stroke-linejoin="round">${WORD[i]}</text>`;
+    g+=`<g transform="translate(${tx} ${ty1})"><text x="${xs[i]}" y="${y}" font-family="Fredoka" font-weight="700" font-size="${size}" fill="url(#g)">${WORD[i]}</text></g>`;
+  });
+  document.getElementById('out').innerHTML=`<svg xmlns="${ns}" width="${sheetW}" height="${sheetH}" viewBox="0 0 ${sheetW/K} ${sheetH/K}">
+   <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="${fb.y}" x2="0" y2="${fb.y+fb.height}">
+   <stop offset="0" stop-color="${LITE}"/><stop offset=".45" stop-color="${BODY}"/><stop offset="1" stop-color="${SHADE}"/></linearGradient></defs>${g}</svg>`;
+  const LW=maxX-minX, LH=maxY-minY;
+  const out={sheetW, sheetH, aspect:LW/LH, letters:letters.map((r,i)=>({
+      ch:WORD[i],
+      // 로고 안 자리 (비율, 위가 0)
+      u:(r.x-minX)/LW, v:(r.y-minY)/LH, w:r.w/LW, h:r.h/LH,
+      // 글자판 안 자리 (화소, 위가 0) — 테 줄 · 칠 줄
+      sx:cells[i]*K, sy0:rowY[0]*K, sy1:rowY[1]*K, sw:r.w*K, sh:r.h*K })),
+    friendU:(xs[iIdx]+iw/2-minX)/LW, friendV:(y-size*0.555-minY)/LH, friendR:17/LH, friendLetter:iIdx};
+  document.getElementById('m').textContent=JSON.stringify(out);
 }
 document.fonts.load('700 150px Fredoka').then(go);
 </script></body></html>

@@ -183,97 +183,142 @@ namespace SlimeEscape
         /// ⚠️ r 은 그 자리에서 **몸 밖으로 안 새는 한계**다 — 이보다 크게 그리면 획 밖으로 삐져나온다.
         /// seed 는 자리마다 박자를 어긋내려고 둔다 (0~1). 다 같은 박자면 한 번 번쩍이는 것으로 보인다.
         /// </summary>
-        public struct Spot { public float u, v, r, seed; }
+        public struct Spot { public float u, v, r, seed; public int letter; }   // letter = 어느 글자 속인가 (글자판 로고) · 옛 로고는 0
 
         static Spot[] _spots;
 
         /// 거품이 뜰 자리들. 🔴 **굽지 않고 넘긴다** — 그리는 쪽이 매 프레임 띄운다.
         public static Spot[] Spots { get { Build(); return _spots; } }
 
-        //  🔴 (10-18 사장님 시안 D 「i 점이 친구」) 굵고 둥근 글자 + 검은 테 그림을 **통째로** 쓴다.
-        //     획 목록(아래)으로는 시안의 글꼴 모양을 못 낸다 — 시안 페이지에서 그대로 뽑았다
-        //     (SlimeEscape/tools/logo-export.html → Resources/LogoD.png, 글꼴 Fredoka 700 · OFL).
+        //  🔴 (10-18 사장님 시안 D 「i 점이 친구」) 굵고 둥근 글자 + 검은 테.
+        //     획 목록(아래)으로는 시안의 글꼴 모양을 못 낸다 — 시안 페이지에서 그대로 뽑았다 (글꼴 Fredoka 700 · OFL).
+        //     🔴 (10-18 사장님 "화질 좋게 애니도") **한 자씩** 뽑은 글자판이다 — 타이틀이 글자마다 따로 움직인다.
+        //        윗줄 = 검은 테, 아랫줄 = 칠. 테를 전부 깐 뒤 칠을 얹어야 한 장으로 그린 것과 같아진다.
+        //        만드는 법: SlimeEscape/tools/logo-export.html (→ Resources/LogoSheet.png · LogoSheet.json)
         //     i 는 점 없는 ı 로 찍었다. 점 자리엔 타이틀이 **친구를 그린다** (FriendU/V/R).
-        //     ⚠️ 거품은 그림에 안 굽는다 — 아래 BuildFromPng 이 몸 속 자리만 골라 넘긴다 (LogoLife 가 띄운다).
-        //     옛 획 로고로 돌아가려면 Resources/LogoD.png 를 지우면 된다.
-        public static bool HasFriend { get; private set; }
-        public const float FriendU = 0.1796f, FriendV = 0.222f, FriendR = 0.112f;   // 그림 안 비율 (v 는 위가 0, R 은 높이 비율)
+        //     ⚠️ 거품은 그림에 안 굽는다 — 글자 속 깊은 자리만 골라 넘긴다 (LogoLife 가 띄운다).
+        //     옛 획 로고로 돌아가려면 Resources/LogoSheet.* 를 지우면 된다.
+        public struct Letter { public Rect place, uvInk, uvFill; }
+        [System.Serializable] class SheetL { public float u, v, w, h, sx, sy0, sy1, sw, sh; }
+        [System.Serializable] class SheetJ { public float aspect, friendU, friendV, friendR; public int sheetW, sheetH, friendLetter; public SheetL[] letters; }
 
-        static bool BuildFromPng()
+        public static bool HasFriend { get; private set; }
+        /// 글자 자리 (place = 로고 안 비율, 위가 0) · 글자판 UV (테 · 칠). 없으면 null — 옛 한 장 로고
+        public static Letter[] Letters { get { Build(); return _letters; } }
+        public static float FriendU { get; private set; }
+        public static float FriendV { get; private set; }
+        public static float FriendR { get; private set; }
+        public static int FriendLetter { get; private set; }
+        static Letter[] _letters;
+
+        static bool BuildFromSheet()
         {
-            var src = Resources.Load<Texture2D>("LogoD");
-            if (src == null) return false;
+            var src = Resources.Load<Texture2D>("LogoSheet");
+            var js = Resources.Load<TextAsset>("LogoSheet");
+            if (src == null || js == null) return false;
+            var j = JsonUtility.FromJson<SheetJ>(js.text);
+            if (j == null || j.letters == null || j.letters.Length == 0) return false;
+            src.mipMapBias = -0.5f;                 // 줄여 그릴 때 덜 뭉개지게
             _tex = src; _mask = src;
-            _aspect = src.width / (float)src.height;
+            _aspect = j.aspect;
             HasFriend = true;
+            FriendU = j.friendU; FriendV = j.friendV; FriendR = j.friendR; FriendLetter = j.friendLetter;
+            float W = src.width, H = src.height;
+            _letters = new Letter[j.letters.Length];
+            for (int i = 0; i < j.letters.Length; i++)
+            {
+                var l = j.letters[i];
+                _letters[i] = new Letter
+                {
+                    place = new Rect(l.u, l.v, l.w, l.h),
+                    //  ⚠️ UV 는 아래가 0 이다 — 글자판 좌표(위가 0)를 뒤집는다
+                    uvInk = new Rect(l.sx / W, 1f - (l.sy0 + l.sh) / H, l.sw / W, l.sh / H),
+                    uvFill = new Rect(l.sx / W, 1f - (l.sy1 + l.sh) / H, l.sw / W, l.sh / H),
+                };
+            }
             _spots = new Spot[0];
             if (!src.isReadable) return true;      // 거품 없이라도 그린다
 
-            //  거품 자리 — 몸(초록) 픽셀에서 **테까지의 거리**를 재서, 깊은 곳만 고른다
-            const int st = 4;
-            int gw = src.width / st, gh = src.height / st;
+            //  거품 자리 — 칠 줄에서 글자마다 **테까지의 거리**를 재서 깊은 곳만 고른다
             var px = src.GetPixels32();
-            var dist = new float[gw * gh];
-            for (int y = 0; y < gh; y++)
-                for (int x = 0; x < gw; x++)
-                {
-                    var c = px[(y * st) * src.width + x * st];
-                    bool body = c.a > 240 && c.g > 110;
-                    dist[y * gw + x] = body ? 9999f : 0f;
-                }
-            //  두 번 훑는 거리 재기 (모서리 1.41)
-            for (int y = 0; y < gh; y++)
-                for (int x = 0; x < gw; x++)
-                {
-                    int i = y * gw + x; float d = dist[i];
-                    if (d == 0f) continue;
-                    if (x > 0) d = Mathf.Min(d, dist[i - 1] + 1f);
-                    if (y > 0) d = Mathf.Min(d, dist[i - gw] + 1f);
-                    if (x > 0 && y > 0) d = Mathf.Min(d, dist[i - gw - 1] + 1.41f);
-                    if (x + 1 < gw && y > 0) d = Mathf.Min(d, dist[i - gw + 1] + 1.41f);
-                    if (x == 0 || y == 0 || x == gw - 1 || y == gh - 1) d = Mathf.Min(d, 1f);
-                    dist[i] = d;
-                }
-            for (int y = gh - 1; y >= 0; y--)
-                for (int x = gw - 1; x >= 0; x--)
-                {
-                    int i = y * gw + x; float d = dist[i];
-                    if (d == 0f) continue;
-                    if (x + 1 < gw) d = Mathf.Min(d, dist[i + 1] + 1f);
-                    if (y + 1 < gh) d = Mathf.Min(d, dist[i + gw] + 1f);
-                    if (x + 1 < gw && y + 1 < gh) d = Mathf.Min(d, dist[i + gw + 1] + 1.41f);
-                    if (x > 0 && y + 1 < gh) d = Mathf.Min(d, dist[i + gw - 1] + 1.41f);
-                    dist[i] = d;
-                }
-            //  깊은 곳부터, 서로 떨어지게 고른다
-            var cand = new List<int>();
-            for (int i = 0; i < dist.Length; i++) if (dist[i] >= 3f) cand.Add(i);
+            int tw = src.width;
+            float logoHpx = j.letters[0].sh / j.letters[0].h;      // 로고 높이 (글자판 화소)
             var rng = new System.Random(17);
-            for (int i = cand.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (cand[i], cand[j]) = (cand[j], cand[i]); }
             var got = new List<Spot>();
-            float minGap = gh * 0.30f;   // ⚠️ 0.16 은 점박이처럼 촘촘했다 (10-18 화면)
-            foreach (int i in cand)
+            const int st = 4;
+            float minGap = logoHpx * 0.30f / st;     // ⚠️ 0.16 은 점박이처럼 촘촘했다 (10-18 화면)
+            for (int li = 0; li < j.letters.Length; li++)
             {
-                int x = i % gw, y = i / gw;
-                bool near = false;
-                foreach (var s in got)
+                var l = j.letters[li];
+                int gw = Mathf.Max(1, (int)(l.sw / st)), gh = Mathf.Max(1, (int)(l.sh / st));
+                var dist = new float[gw * gh];
+                for (int y = 0; y < gh; y++)
+                    for (int x = 0; x < gw; x++)
+                    {
+                        int sx = (int)l.sx + x * st, sy = (int)l.sy1 + y * st;   // 위가 0
+                        int ty = src.height - 1 - sy;
+                        if (sx < 0 || sx >= tw || ty < 0) { dist[y * gw + x] = 0f; continue; }
+                        var c = px[ty * tw + sx];
+                        dist[y * gw + x] = c.a > 240 ? 9999f : 0f;
+                    }
+                Chamfer(dist, gw, gh);
+                var cand = new List<int>();
+                for (int i = 0; i < dist.Length; i++) if (dist[i] >= 3f) cand.Add(i);
+                for (int i = cand.Count - 1; i > 0; i--) { int k = rng.Next(i + 1); (cand[i], cand[k]) = (cand[k], cand[i]); }
+                var mine = new List<Vector2>();
+                foreach (int i in cand)
                 {
-                    float dx = s.u * gw - x, dy = (1f - s.v) * gh - y;
-                    if (dx * dx + dy * dy < minGap * minGap) { near = true; break; }
+                    int x = i % gw, y = i / gw;
+                    bool near = false;
+                    foreach (var q in mine) if ((q - new Vector2(x, y)).sqrMagnitude < minGap * minGap) { near = true; break; }
+                    if (near) continue;
+                    mine.Add(new Vector2(x, y));
+                    //  글자 안 비율 → 로고 안 비율
+                    float lu = (x + 0.5f) / gw, lv = (y + 0.5f) / gh;
+                    got.Add(new Spot
+                    {
+                        u = l.u + lu * l.w, v = l.v + lv * l.h,
+                        r = Mathf.Min(dist[i] * st * 0.45f / logoHpx, 0.04f),
+                        seed = (float)rng.NextDouble(), letter = li,
+                    });
                 }
-                if (near) continue;
-                float r = Mathf.Min(dist[i] * 0.45f / gh, 0.04f);
-                //  ⚠️ 텍스처는 아래가 0 줄이다 — v 는 위가 0 이라 뒤집는다
-                got.Add(new Spot { u = (x + 0.5f) / gw, v = 1f - (y + 0.5f) / gh, r = r, seed = (float)rng.NextDouble() });
             }
             _spots = got.ToArray();
             return true;
         }
 
+        /// 두 번 훑는 거리 재기 (모서리 1.41). 0 = 바깥, 나머지는 바깥까지 칸 수
+        static void Chamfer(float[] d, int gw, int gh)
+        {
+            for (int y = 0; y < gh; y++)
+                for (int x = 0; x < gw; x++)
+                {
+                    int i = y * gw + x; float v = d[i];
+                    if (v == 0f) continue;
+                    if (x == 0 || y == 0 || x == gw - 1 || y == gh - 1) v = Mathf.Min(v, 1f);
+                    if (x > 0) v = Mathf.Min(v, d[i - 1] + 1f);
+                    if (y > 0) v = Mathf.Min(v, d[i - gw] + 1f);
+                    if (x > 0 && y > 0) v = Mathf.Min(v, d[i - gw - 1] + 1.41f);
+                    if (x + 1 < gw && y > 0) v = Mathf.Min(v, d[i - gw + 1] + 1.41f);
+                    d[i] = v;
+                }
+            for (int y = gh - 1; y >= 0; y--)
+                for (int x = gw - 1; x >= 0; x--)
+                {
+                    int i = y * gw + x; float v = d[i];
+                    if (v == 0f) continue;
+                    if (x + 1 < gw) v = Mathf.Min(v, d[i + 1] + 1f);
+                    if (y + 1 < gh) v = Mathf.Min(v, d[i + gw] + 1f);
+                    if (x + 1 < gw && y + 1 < gh) v = Mathf.Min(v, d[i + gw + 1] + 1.41f);
+                    if (x > 0 && y + 1 < gh) v = Mathf.Min(v, d[i + gw - 1] + 1.41f);
+                    d[i] = v;
+                }
+        }
+
         static void Build()
         {
             if (_tex != null) return;
-            if (BuildFromPng()) return;
+            if (BuildFromSheet()) return;
 
             //  글자를 늘어놓으며 획을 **그림 좌표**로 모은다 (아직 픽셀이 아니라 글자 단위)
             var lines = new List<(Vector2 a, Vector2 b)>();
