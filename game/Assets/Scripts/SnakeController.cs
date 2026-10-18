@@ -618,6 +618,7 @@ namespace SlimeEscape
         //     Load() 가 0 으로 되돌린다 — 판을 하다 목록을 열면 늘 그 판의 굴부터 보인다.
         int _menuCh;
         int _menuPage = -1;   // (10-18 시안 D) 판 고르기 쪽 — -1 이면 지금 할 판이 있는 쪽
+        int _menuSlideDir = 1; float _menuSlideAt = -9f;   // (10-18 루프 9) 쪽 넘김 밀려 들어오기
         //  🔴 잠긴 판을 누르면 **그 마디가 도리질한다** (09-13). 전엔 아무 반응이 없어서 눌린 건지도 몰랐다.
         int _lockShake = -1;
         float _lockShakeAt = -9f;

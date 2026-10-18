@@ -174,6 +174,8 @@ namespace SlimeEscape.EditorTools
                 //  (10-18) 결과 카드를 **지금** 띄운다 — 별이 박히는 연출 도중을 @초 로 찍으려고
                 //  (10-18) 로고 처음 연출을 지금부터 다시 (title 다음에 쓴다)
                 case "logointro": Set("_logoIntroAt", -1f); break;
+                //  (10-18) 판 고르기 쪽 넘기기 (arg 1 = 다음 · -1 은 못 쓰니 0 = 앞)
+                case "menupage": typeof(SnakeController).GetMethod("MenuPage", Bf).Invoke(_c, new object[] { arg == 0 ? -1 : 1 }); break;
                 //  (10-18) 로고를 누른 것처럼 — 글자 흔들 · 친구 높이 (arg = 글자 번호)
                 case "logopoke": Set("_logoPoke", arg < 0 ? 4 : arg); Set("_logoPokeAt", Time.unscaledTime); Set("_logoFriendPokeAt", Time.unscaledTime); break;
                 case "resultnow":

@@ -276,6 +276,17 @@ namespace SlimeEscape
                                          h * 0.80f - t * h * 0.46f - Mathf.Sin(t * Mathf.PI) * h * 0.04f + (k % 2 == 1 ? h * 0.04f : 0f));
             }
 
+            //  (10-18 다듬기 루프 9) 쪽을 넘기면 선반 계단이 **넘긴 쪽에서 밀려 들어온다** (0.34초, 살짝 넘쳤다 선다)
+            float slideX = 0f;
+            {
+                float su = (Time.unscaledTime - _menuSlideAt) / 0.34f;
+                if (su >= 0f && su < 1f)
+                {
+                    float c1 = 1.4f, e = 1f + (c1 + 1f) * Mathf.Pow(su - 1f, 3) + c1 * Mathf.Pow(su - 1f, 2);
+                    slideX = _menuSlideDir * w * 0.45f * (1f - e);
+                }
+            }
+
             // ---- 굴 배경 — 계단에 바짝 붙은 좁은 굴, 끝에 출구 빛 ----
             //  빛은 굴이 깊을수록 작고 어둡다 — 마지막 굴로 갈수록 출구가 가까워진다
             float light = Mathf.Clamp01(((_menuCh - 1) + (_menuPage + 1f) / pages) / Mathf.Max(1, maxCh));
@@ -289,6 +300,9 @@ namespace SlimeEscape
                 var tex = TunnelTex((int)w, (int)h, occ, gapC, gapF, light, tall, key);
                 GUI.DrawTexture(new Rect(0, 0, w, h), tex);
             }
+
+            //  배경은 제자리 · 선반 · 뛴 자국 · 별만 민다
+            if (slideX != 0f) for (int k = 0; k < MenuPer; k++) pos[k].x += slideX;
 
             // ---- 뛴 자국 — 선반 위에서 다음 선반 위로 둥근 호. 지나온 길은 슬라임 초록 ----
             int nowAt = idx.IndexOf(NextUncleared());
@@ -314,7 +328,12 @@ namespace SlimeEscape
             var starS = new GUIStyle(_sSmall) { alignment = TextAnchor.MiddleCenter, fontSize = Px(Mathf.Clamp(ledW * 0.17f, 11f, 24f)) };
             //  (10-18 손맛) 쪽을 열거나 넘기면 선반이 차례로 톡톡 튀어나온다
             int popKey = _menuCh * 1000 + _menuPage;
-            if (Time.frameCount - _menuFrame > 2 || _menuPopCh != popKey) { _menuOpenAt = Time.unscaledTime; _menuPopCh = popKey; }
+            if (Time.frameCount - _menuFrame > 2 || _menuPopCh != popKey)
+            {
+                //  쪽 넘김이면 밀려 들어오는 것으로 충분하다 — 톡톡 튀어나오기까지 겹치면 어수선했다
+                bool sliding = Time.unscaledTime - _menuSlideAt < 0.2f;
+                _menuOpenAt = sliding ? -9f : Time.unscaledTime; _menuPopCh = popKey;
+            }
             _menuFrame = Time.frameCount;
             const float popGap = 0.045f;
 
@@ -460,6 +479,7 @@ namespace SlimeEscape
                 if (_menuCh < MaxChapter()) { _menuCh++; _menuPage = 0; }
             }
             else _menuPage = p;
+            _menuSlideDir = d > 0 ? 1 : -1; _menuSlideAt = Time.unscaledTime;
             Play(Sfx.Tap);
         }
 
