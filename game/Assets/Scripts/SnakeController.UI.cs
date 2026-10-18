@@ -1793,9 +1793,21 @@ namespace SlimeEscape
                     string note = _tooBig ? "이 판은 너무 커서 다음 걸음은 못 알려드립니다"
                                 : _hint == 1 ? "먼저 채울 홈이 깜빡입니다"
                                 : _hint == 2 ? "잿빛 조각은 먹으면 안 됩니다"
-                                : _nudges > 0 ? "다음 걸음을 " + _nudges + "번 봤습니다 — 이 판은 별 셋을 못 받습니다"
+                                : _nudges > 0 ? "다음 걸음을 " + _nudges + "번 봤습니다. 이 판은 별 셋을 못 받습니다"
                                 : null;
-                    if (note != null) GUI.Label(new Rect(0, h - 62, w, 20), note, _sSmall);
+                    //  (10-18 다듬기 루프 7) 가로 폰에서 이 줄이 **판 바닥 위에 겹쳐** 안 읽혔다 — 어두운 알약을 깔고 그 위에.
+                    //     긴 줄표(—)는 마침표로 (문구 규칙)
+                    if (note != null)
+                    {
+                        var ns = new GUIStyle(_sSmall) { alignment = TextAnchor.MiddleCenter };
+                        if (MenuFontHas(note)) { ns.font = _menuFont; ns.fontSize = Px(14f * _uiScale); }
+                        SetTextCol(ns, new Color(0.88f, 0.91f, 0.90f, 0.95f));
+                        float nw = ns.CalcSize(new GUIContent(note)).x + 28f * _uiScale, nh = 24f * _uiScale;
+                        var nr = new Rect(w * 0.5f - nw * 0.5f, h - 66f * _uiScale, nw, nh);
+                        PillInk(nr, 0.9f);
+                        Pill(nr, new Color(BgCol.r, BgCol.g, BgCol.b, 0.94f));
+                        GUI.Label(nr, note, ns);
+                    }
                 }
 
                 if (!Touchy)
