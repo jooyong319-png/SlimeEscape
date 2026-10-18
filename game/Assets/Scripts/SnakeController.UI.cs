@@ -837,7 +837,9 @@ namespace SlimeEscape
         {
             if (Event.current.type != EventType.Repaint) return;
             float o = Mathf.Max(1.5f, st.fontSize * 0.085f);
-            var ink = InkCol; ink.a = inkA;
+            //  ⚠️ (10-18 루프 14) 테는 16겹으로 찍으니, 옅어지는 글자(굴 넘김 카드가 걷힐 때)에서 inkA 를 그대로 주면
+            //     겹이 쌓여 **진한 테 잔상**이 판 위에 남았다. 겹친 결과가 inkA 가 되게 한 겹을 줄인다 (겹치는 건 대략 6겹)
+            var ink = InkCol; ink.a = inkA >= 0.999f ? 1f : 1f - Mathf.Pow(1f - Mathf.Clamp01(inkA), 1f / 6f);
             //  ⚠️ 마우스가 올라간 줄은 IMGUI 가 **hover 상태 색**으로 그린다 — normal 만 바꾸면
             //     테 16겹이 전부 기본 흰색으로 찍혀 **흰 덩어리**가 됐다 (10-18 사장님 화면). 상태 넷을 다 맞춘다
             SetTextCol(st, ink);
