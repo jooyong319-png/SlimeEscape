@@ -78,9 +78,11 @@ namespace SlimeEscape
         void Sheen(Rect r, Color c, float a)
         {
             c.a *= a;
-            float sw = Mathf.Min(r.width * 0.36f, r.height * 0.9f);
-            float sx = r.x + Mathf.Min(r.width * 0.16f, r.height * 0.34f);
-            Shape(new Rect(sx, r.y + r.height * 0.13f, sw, r.height * 0.15f), c, PixelSprites.Disc().texture);
+            //  (10-19 루프 21) 왼쪽 위 짧은 타원 하나였더니 넓은 단추에선 **번진 얼룩**처럼 보였다 →
+            //     윗면을 따라 가는 빛 줄 (양 끝 둥근 곳만큼 안쪽에서 끝난다)
+            float inset = r.height * 0.36f, th = Mathf.Max(1.5f, r.height * 0.075f);
+            if (r.width - inset * 2f < th * 2f) { Shape(new Rect(r.center.x - th, r.y + r.height * 0.12f, th * 2f, th), c, PixelSprites.Disc().texture); return; }
+            Pill(new Rect(r.x + inset, r.y + r.height * 0.12f, r.width - inset * 2f, th), c);
         }
 
         /// <summary>
