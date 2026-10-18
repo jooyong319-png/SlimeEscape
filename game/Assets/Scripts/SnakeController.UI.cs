@@ -1782,7 +1782,7 @@ namespace SlimeEscape
                         bool lost = _lostSet != null && _lostSet.IsLost(_st);   // 판별기가 아직 없으면 진 자리로 안 친다
                         if (lost || _nudgeDir == SnakeEngine.Dir.Drop)
                         {
-                            string say = lost ? "여긴 이미 진 자리다 — 되돌리세요" : "여기서 몸을 놓으세요";
+                            string say = lost ? "여긴 이미 진 자리다. 되돌리세요" : "여기서 몸을 놓으세요";
                             var ns2 = new GUIStyle(_sMid) { alignment = TextAnchor.MiddleCenter };
                             ns2.normal.textColor = new Color(StarLit.r, StarLit.g, StarLit.b, fadeA);
                             float tw2 = ns2.CalcSize(new GUIContent(say)).x + 36f * _uiScale, th2 = 30f * _uiScale;

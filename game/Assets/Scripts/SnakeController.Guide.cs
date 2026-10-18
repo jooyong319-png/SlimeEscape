@@ -345,7 +345,7 @@ namespace SlimeEscape
                 Touchy ? "←  왼쪽으로 밀기"   : "←  왼쪽 화살표 키",
                 "발판 끝에서는 떨어집니다",
                 "주황 조각을 먹으면 몸이 한 칸 길어집니다",
-                "↑  위로 — 몸이 길어야 오릅니다",
+                "↑  위로. 몸이 길어야 오릅니다",
                 "떨어지면서 먹으면 꼬리에 담깁니다\n다음 걸음에 몸이 됩니다",
                 "옅은 칸에서는 떨어지지 않습니다\n몸이 짧아도 오를 수 있습니다",
                 "상자는 옆으로 밀립니다\n밀어 놓고 딛고 설 수 있습니다",
@@ -408,6 +408,8 @@ namespace SlimeEscape
                 var cs = new GUIStyle(_sMid) { alignment = TextAnchor.LowerCenter, wordWrap = true,
                                                fontSize = Px(Mathf.Clamp(pw * 0.068f, 11f, 19f)) };
                 cs.normal.textColor = StarLit;
+                //  (10-19 루프 15) 메뉴와 같은 둥근 글꼴 · 문구 속 긴 줄표는 마침표로 바꿨다 (문구 규칙)
+                if (MenuFontHas(coach)) { cs.font = _menuFont; cs.fontSize += Px(2f); }
                 //  세로 띠: 점 줄 아래부터 조작 안내 위까지
                 var cr = tall
                     ? new Rect(box.x + pad, row + dot + ph * 0.04f, box.width - pad * 2,
@@ -461,12 +463,12 @@ namespace SlimeEscape
                 if (ate == 0) return "주황 조각을 먹으면 몸이 길어집니다";
                 if (_st.Length < _L.Doors[0].Cells.Count)
                     return "몸이 " + _st.Length + "칸 · 홈은 " + _L.Doors[0].Cells.Count
-                           + "칸입니다 — 조각을 더 먹으세요";
+                           + "칸입니다. 조각을 더 먹으세요";
                 bool onDoor = true;
                 foreach (int c in _st.Body) if (!_L.Doors[0].Set.Contains(c)) { onDoor = false; break; }
                 if (!onDoor) return "밝은 홈에 몸을 정확히 포개세요";
                 if (_L.Doors[0].Core >= 0 && _st.Head != _L.Doors[0].Core)
-                    return "거의 다 됐습니다 — 머리가 마름모 칸에서 끝나야 합니다";
+                    return "거의 다 됐습니다. 머리가 마름모 칸에서 끝나야 합니다";
                 return null;
             }
 
@@ -485,13 +487,13 @@ namespace SlimeEscape
             foreach (int c in _st.Body) if (door.Set.Contains(c)) inside++;
 
             if (have < want)
-                return "주황 조각을 먹어 몸을 " + want + "칸으로 — 지금 " + have + "칸";
+                return "주황 조각을 먹어 몸을 " + want + "칸으로 · 지금 " + have + "칸";
             if (have > want)
                 return "몸이 " + have + "칸인데 홈은 " + want + "칸 · 너무 먹었다 (Z 로 되돌리기)";
             if (inside < want)
                 return "밝은 홈 위에 몸을 정확히 포개세요 (" + inside + "/" + want + "칸)";
             if (door.Core >= 0 && _st.Head != door.Core)
-                return "다 맞았다 — 머리가 마름모 칸에서 끝나야 한다";
+                return "다 맞았다. 머리가 마름모 칸에서 끝나야 한다";
             return null;
         }
     }
