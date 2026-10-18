@@ -337,18 +337,23 @@ namespace SlimeEscape
 
             //  🔴 (10-09 디테일 루프 8) 두꺼운 회색 막대 + 가는 흰 손잡이 → **얇은 알약 막대 + 동그란 공**.
             //     끄는 자리(r)는 그대로 두고 보이는 것만 얇게 — 손가락으로 잡기 어려워지면 안 된다.
-            float th = Mathf.Max(4f, r.height * 0.55f), ty = r.y + (r.height - th) * 0.5f;
-            float knob = Mathf.Max(14f, r.height * 2.3f);
-            float hx = r.x + Mathf.Clamp(r.width * v, knob * 0.5f, r.width - knob * 0.5f);
-            PillInk(new Rect(r.x, ty, r.width, th), 0.85f);
-            Pill(new Rect(r.x, ty, r.width, th), new Color(1f, 1f, 1f, 0.10f));
-            if (v > 0.001f) Pill(new Rect(r.x, ty, Mathf.Max(th, hx - r.x), th), new Color(1f, 1f, 1f, 0.70f));
-            //  잡는 자리 — 어디를 끌면 되는지 보여준다. 둘레에 옅은 그림자를 깔아 막대 위에 떠 보이게
+            //  🔴 (10-18 다듬기 루프 11) 가는 흰 막대 + 흰 공 → **굵은 홈 + 작은 슬라임 손잡이**.
+            //     홈은 판 속 빈칸처럼 어둡고 테가 있고, 채운 만큼 밝은 돌색. 손잡이는 슬라임 몸과 같은 덩어리 + 마름모
+            float th = Mathf.Max(7f, r.height * 1.1f), ty = r.y + (r.height - th) * 0.5f;
+            float knobW = Mathf.Max(22f, r.height * 3.4f), knobH = knobW * 0.72f;
+            float hx = r.x + Mathf.Clamp(r.width * v, knobW * 0.5f, r.width - knobW * 0.5f);
+            PillInk(new Rect(r.x, ty, r.width, th), 1f);
+            var trough = BgCol; trough.a = 0.95f;
+            Pill(new Rect(r.x, ty, r.width, th), trough);
+            if (v > 0.001f) Pill(new Rect(r.x, ty, Mathf.Max(th, hx - r.x), th), new Color(0.80f, 0.85f, 0.84f, 0.85f));
             float cy = r.y + r.height * 0.5f;
             var sh = BgCol; sh.a = 0.55f;
-            Shape(new Rect(hx - knob * 0.62f, cy - knob * 0.62f, knob * 1.24f, knob * 1.24f), sh, PixelSprites.Halo().texture);
-            InkRing(new Rect(hx - knob * 0.5f, cy - knob * 0.5f, knob, knob), PixelSprites.Disc().texture, 1f);
-            Shape(new Rect(hx - knob * 0.5f, cy - knob * 0.5f, knob, knob), Color.white, PixelSprites.Disc().texture);
+            Shape(new Rect(hx - knobW * 0.62f, cy - knobH * 0.70f, knobW * 1.24f, knobH * 1.4f), sh, PixelSprites.Halo().texture);
+            var drop = PixelSprites.Drop(PixelSprites.DropLevels - 1).texture;
+            var kr = new Rect(hx - knobW * 0.5f, cy - knobH * 0.62f, knobW, knobH);
+            InkRing(kr, drop, 1f);
+            Shape(kr, BodyCol, drop);
+            Shape(new Rect(kr.x + kr.width * 0.38f, kr.y + kr.height * 0.20f, kr.height * 0.36f, kr.height * 0.52f), Color.white, PixelSprites.Diamond().texture);
             return v;
         }
 
