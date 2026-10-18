@@ -1357,6 +1357,24 @@ namespace SlimeEscape
         /// 설정. 🔴 **정말 쓰는 것만** 둔다 — 안 쓰는 항목을 늘어놓으면
         /// 고르는 데 시간만 들고, 저마다 저장·불러오기 자리가 하나씩 는다.
         /// </summary>
+        /// 화면 칸 r 이 덮는 중요한 칸 수 — 슬라임 몸 3 · 홈 2 · 남은 조각 1 (힌트 안내 띠 자리 고르기)
+        float NoteCover(Rect r)
+        {
+            if (_cam == null || _L == null || _st == null) return 0f;
+            float cell = Screen.height / (2f * _cam.orthographicSize);
+            var big = new Rect(r.x - cell * 0.5f, r.y - cell * 0.5f, r.width + cell, r.height + cell);
+            float n = 0f;
+            System.Func<int, bool> under = c =>
+            {
+                Vector3 sp = _cam.WorldToScreenPoint(CellPos(c));
+                return big.Contains(new Vector2(sp.x, Screen.height - sp.y));
+            };
+            foreach (int c in _st.Body) if (under(c)) n += 3f;
+            foreach (var d in _L.Doors) foreach (int c in d.Cells) if (under(c)) n += 2f;
+            for (int i = 0; i < _L.Foods.Count; i++) if (!SnakeEngine.IsEaten(_st, i) && under(_L.Foods[i])) n += 1f;
+            return n;
+        }
+
         void Settings(float w, float h)
         {
             //  🔴 타이틀과 **같은 무대** (09-16) — 왼쪽이 텅 비어 있었다. 통째로 덮던 가림막 대신
@@ -1829,6 +1847,10 @@ namespace SlimeEscape
                         SetTextCol(ns, new Color(0.88f, 0.91f, 0.90f, 0.95f));
                         float nw = ns.CalcSize(new GUIContent(note)).x + 28f * _uiScale, nh = 24f * _uiScale;
                         var nr = new Rect(w * 0.5f - nw * 0.5f, h - 66f * _uiScale, nw, nh);
+                        //  (10-19 루프 17) 가로 폰에선 판이 화면 아래까지 차서 이 띠가 **홈 · 몸을 덮었다** →
+                        //     아래 · 위(정보 알약 밑) 중 슬라임 · 홈 · 남은 조각을 덜 가리는 쪽에 둔다
+                        var top = new Rect(nr.x, 88f * _uiScale, nw, nh);
+                        if (NoteCover(top) < NoteCover(nr)) nr = top;
                         PillInk(nr, 0.9f);
                         Pill(nr, new Color(BgCol.r, BgCol.g, BgCol.b, 0.94f));
                         GUI.Label(nr, note, ns);
