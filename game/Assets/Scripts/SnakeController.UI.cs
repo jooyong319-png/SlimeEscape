@@ -1400,6 +1400,12 @@ namespace SlimeEscape
             float bw = Mathf.Clamp(w * 0.30f, 200f, 380f);
             float bx = w - Mathf.Clamp(w * 0.10f, 28f, 120f) - bw;
             float by = h * 0.44f, gap = bh * 1.12f;
+            //  (10-19 루프 18) 가로 폰에선 끝 단추 「돌아가기」가 화면 바닥에 붙었다 →
+            //     제목 아래 ~ 방 바닥선(88%) 위 사이 가운데에 묶음을 둔다 (넉넉한 PC 는 원래 자리). 모자라면 간격을 줄인다
+            float top2 = ly2 + lh2 + bh * 0.15f, bot2 = h * 0.88f;
+            gap = Mathf.Min(gap, Mathf.Max(bh, (bot2 - top2 - bh * 1.12f) / 4f));
+            float stack = bh * 0.12f + gap * 4f + bh;
+            by = Mathf.Min(by, top2 + Mathf.Max(0f, (bot2 - top2 - stack) * 0.5f) + bh * 0.12f);
 
             //  판 안의 소리 조절과 **같은 막대**를 쓴다 — 두 군데 생김새가 다르면 딴 기능처럼 보인다
             var vr = new Rect(bx, by + bh * 0.42f, bw, Mathf.Max(6f, bh * 0.16f));
