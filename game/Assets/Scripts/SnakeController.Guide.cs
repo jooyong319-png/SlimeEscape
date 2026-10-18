@@ -364,6 +364,9 @@ namespace SlimeEscape
                 ? new Rect(stage.xMax + pad, stage.y, box.xMax - stage.xMax - pad * 2, stage.height)
                 : new Rect(box.x + pad, stage.yMax + h * 0.035f, pw - pad * 2, h * 0.30f);
             if (tall) ls.alignment = TextAnchor.MiddleLeft;
+            //  (10-19 루프 16) 한글은 칸이 모자라면 낱말 한가운데서 꺾인다(「끝 / 납니다」). 줄마다 한 줄에 들도록 글자를 줄인다
+            foreach (var ln in LINE[slide].Split('\n'))
+                while (ls.fontSize > 9 && ls.CalcSize(new GUIContent(ln)).x > lineRect.width) ls.fontSize--;
             float lineH = ls.CalcHeight(new GUIContent(LINE[slide]), lineRect.width);
             if (tall) GUI.Label(lineRect, LINE[slide], ls);
             else GUI.Label(new Rect(lineRect.x, lineRect.y, lineRect.width, lineH), LINE[slide], ls);
@@ -414,20 +417,44 @@ namespace SlimeEscape
                 var cr = tall
                     ? new Rect(box.x + pad, row + dot + ph * 0.04f, box.width - pad * 2,
                                box.yMax - ph * 0.13f - (row + dot + ph * 0.04f))
-                    : new Rect(box.x + pad, h * 0.66f, pw - pad * 2, h * 0.24f);
+                    : new Rect(box.x + pad, Mathf.Max(h * 0.66f, row + dot + h * 0.035f), pw - pad * 2, 0f);
+                if (!tall) cr.height = h * 0.90f - cr.y;
                 if (tall) cs.alignment = TextAnchor.MiddleCenter;
-                GUI.Label(cr, coach, cs);
+                //  (10-19 루프 16) 가로 폰에서 점 줄 · 설명 글과 겹치던 것 → 점 아래부터 두고, 자리에 맞게 글자를 줄인다
+                cs.wordWrap = false;
+                string cw = WrapWords(coach, cs, cr.width);
+                while (cs.fontSize > 10 && cs.CalcSize(new GUIContent(cw)).y > cr.height)
+                { cs.fontSize--; cw = WrapWords(coach, cs, cr.width); }
+                GUI.Label(cr, cw, cs);
             }
 
-            var ks = new GUIStyle(_sSmall) { alignment = TextAnchor.LowerCenter, wordWrap = true };
+            var ks = new GUIStyle(_sSmall) { alignment = TextAnchor.LowerCenter, wordWrap = false };
             ks.normal.textColor = new Color(1, 1, 1, 0.40f);
             //  🔴 **되돌리기와 다시하기를 여기서도 말해준다** (09-08 사장님: "튜토쪽에
             //     되돌리기 버튼이 없어. 새로하기랑"). 가르치는 판은 바닥 띠 앞에서
             //     빠져나가므로, 안내판이 유일하게 말할 수 있는 자리다.
-            GUI.Label(tall ? new Rect(box.x + pad, box.yMax - ph * 0.12f, box.width - pad * 2, ph * 0.10f)
-                           : new Rect(box.x + pad, h * 0.90f, pw - pad * 2, h * 0.08f),
-                      Touchy ? "화면을 밀어서 움직입니다"
-                             : "← ↑ ↓ →     Z 되돌리기     R 처음부터", ks);
+            var kr = tall ? new Rect(box.x + pad, box.yMax - ph * 0.12f, box.width - pad * 2, ph * 0.10f)
+                          : new Rect(box.x + pad, h * 0.90f, pw - pad * 2, h * 0.08f);
+            //  (10-19 루프 16) 좁은 안내판(가로 폰)에서 「되돌리기 / 터」로 두 줄 잘리던 것 → 간격부터 줄이고, 그래도 넘치면 글자를 줄인다
+            string keys = "← ↑ ↓ →     Z 되돌리기     R 처음부터";
+            if (!Touchy && ks.CalcSize(new GUIContent(keys)).x > kr.width) keys = "←↑↓→   Z 되돌리기   R 처음부터";
+            if (!Touchy)
+                for (int i = 0; i < 6 && ks.fontSize > 9 && ks.CalcSize(new GUIContent(keys)).x > kr.width; i++) ks.fontSize--;
+            GUI.Label(kr, Touchy ? "화면을 밀어서 움직입니다" : keys, ks);
+        }
+
+        /// 띄어쓰기에서만 줄을 나눈다 (IMGUI 는 한글을 낱말 한가운데서 꺾는다). 한 낱말이 폭보다 길면 그대로 둔다
+        static string WrapWords(string s, GUIStyle st, float width)
+        {
+            var sb = new System.Text.StringBuilder();
+            string cur = "";
+            foreach (var word in s.Split(' '))
+            {
+                string t = cur.Length == 0 ? word : cur + " " + word;
+                if (cur.Length > 0 && st.CalcSize(new GUIContent(t)).x > width) { sb.Append(cur).Append('\n'); cur = word; }
+                else cur = t;
+            }
+            return sb.Append(cur).ToString();
         }
 
         /// 판 번호로 늘 같은 흔들림을 만든다 — 손으로 놓은 듯하되 켤 때마다 안 바뀌게
