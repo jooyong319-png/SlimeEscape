@@ -1181,6 +1181,22 @@ namespace SlimeEscape
             //  ⛔ 배율·자리를 **도트 격자(한 칸 32도트)에 맞추던 것**(SnapSize/SnapPos)을 뺐다 (09-12).
             //     도트 그림은 rev.8 에 버렸는데 이것만 남아, 배율을 정수 배로 **내림**해서
             //     판이 필요보다 작게 나오고 있었다. 지금 도형은 전부 부드러운 가장자리라 번질 것이 없다.
+            //  (10-19 루프 19) 가로 폰처럼 낮은 화면에선 판 천장이 **위 정보 알약 밑으로** 들어갔다 →
+            //     위 알약 · 아래 키 안내 자리를 비우고 그 사이에 판을 둔다. 넉넉한 화면은 그대로(필요한 만큼만 민다)
+            if (!_demo)
+            {
+                float us = Mathf.Clamp(Screen.height / 720f, 1.0f, 2.2f);
+                float topPx = 84f * us, botPx = 30f * us, band = Screen.height - topPx - botPx;
+                float bh = halfH + 0.15f;
+                if (band > 40f)
+                {
+                    if (bh * Screen.height / size > band) size = bh * Screen.height / band;
+                    float ppu = Screen.height / (2f * size), half = bh * ppu;
+                    float y0 = Screen.height * 0.5f - half, y1 = Screen.height * 0.5f + half;
+                    float push = y0 < topPx ? topPx - y0 : y1 > Screen.height - botPx ? (Screen.height - botPx) - y1 : 0f;
+                    cy += push / ppu;
+                }
+            }
             _camWant = new Vector3(cx, cy, -10);
             _camSizeWant = size;
             if (snap) { _cam.transform.position = _camWant; _cam.orthographicSize = _camSizeWant; }
