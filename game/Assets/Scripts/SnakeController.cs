@@ -963,7 +963,7 @@ namespace SlimeEscape
         {
             _result = false;
             if (_index + 1 < _set.levels.Length) { Load(_index + 1); return; }
-            EndRun(); _allDone = true;
+            EndRun(); _allDone = true; _endTable = false; _endAt = -1f;
         }
 
         // 🔴 소리 파일을 두지 않는다 — 그때그때 만들어 쓴다. 빌드에 자산이 안 붙는다.

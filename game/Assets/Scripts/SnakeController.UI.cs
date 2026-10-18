@@ -1586,6 +1586,9 @@ namespace SlimeEscape
             //    🔴 WebGL은 파일을 못 쓴다. 이 화면이 기록을 돌려받는 유일한 통로다.
             if (_allDone)
             {
+                //  🔴 (10-18 사장님 엔딩 시안 A) 먼저 「굴 밖으로」 장면 (SnakeController.Ending.cs).
+                //     아무 키나 누르면 아래의 친구 시험용 기록 표로 넘어온다
+                if (!_endTable) { EndingScene(w, h); return; }
                 GUI.Label(new Rect(0, 40, w, 30), "다 깼습니다. 고맙습니다!", _sBig);
                 GUI.Label(new Rect(0, 74, w, 24),
                     "이 화면을 찍어서 보내주세요", _sMid);
