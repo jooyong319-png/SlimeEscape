@@ -114,7 +114,14 @@ namespace SlimeEscape.EditorTools
                 Debug.Log("[SHOT] " + _pending);
                 _pending = null; _next = EditorApplication.timeSinceStartup + 0.35; return;
             }
-            if (_at >= _steps.Count) { EditorApplication.update -= Tick; SnakeController.HideDevHint = false; Debug.Log("[SHOT] done"); return; }
+            if (_at >= _steps.Count)
+            {
+                EditorApplication.update -= Tick; SnakeController.HideDevHint = false; Debug.Log("[SHOT] done");
+                //  🔴 (10-18) 다 찍으면 **Play 를 스스로 끈다.** 켜 둔 채 코드를 고쳐 컴파일이 막힌 게 네 번이었다 —
+                //     사람(Claude)이 잊어도 안 남게 도구가 끈다
+                EditorApplication.isPlaying = false;
+                return;
+            }
             var st = _steps[_at++];
             try { st.act(); } catch (Exception e) { Debug.LogError("[SHOT] " + st.name + " " + e.Message); }
             _pending = st.name;
@@ -173,6 +180,8 @@ namespace SlimeEscape.EditorTools
                     break;
                 //  (10-18) 결과 카드를 **지금** 띄운다 — 별이 박히는 연출 도중을 @초 로 찍으려고
                 //  (10-18) 로고 처음 연출을 지금부터 다시 (title 다음에 쓴다)
+                //  (10-18) 지금 화면 한 점(arg = x*1000+y, 위가 0) 위의 조각을 적는다 — 흰 네모 찾기
+                case "probe": WhiteProbe.DumpNow(arg / 1000, arg % 1000, _dir + "probe_" + System.DateTime.Now.ToString("HHmmss_fff")); break;
                 case "logointro": Set("_logoIntroAt", -1f); break;
                 //  (10-18) 판 고르기 쪽 넘기기 (arg 1 = 다음 · -1 은 못 쓰니 0 = 앞)
                 case "menupage": typeof(SnakeController).GetMethod("MenuPage", Bf).Invoke(_c, new object[] { arg == 0 ? -1 : 1 }); break;

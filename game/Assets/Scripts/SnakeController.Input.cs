@@ -142,6 +142,9 @@ namespace SlimeEscape
             {
                 if (Input.anyKeyDown && !Input.GetKeyDown(KeyCode.F3)) { _replay = false; return; }
                 if (Time.time >= _replayNext) StepReplay();
+                //  ⚠️ (10-18 루프 12) 여기서 Animate 를 안 불러 **재생 중엔 몸이 안 그려졌다** —
+                //     판을 다시 시작하며 새로 만든 몸 마디가 자리 · 색을 못 받아 (0,0)에 **흰 네모**로 남았다
+                Animate(Time.deltaTime);
                 return;                                  // 재생 중엔 사람 입력을 안 받는다
             }
             if (_dev && Input.GetKeyDown(KeyCode.K)) _showPanel = !_showPanel;
