@@ -228,16 +228,20 @@ namespace SlimeEscape
                         //  납작하게 퍼지는 물 자국 (테 포함)
                         var pc = water; pc.a = 0.85f * (1f - u);
                         float pw = r * (2.2f + 7f * e);
-                        var pr = new Rect(src.x - pw * 0.5f, land - r * 0.45f, pw, r * 0.9f);
+                        var pr = new Rect(src.x - pw * 0.5f + (Hash(i * 97 + cyc * 13 + 5) - 0.5f) * r * 2f, land - r * 0.45f, pw, r * 0.9f);   // 자국도 늘 가운데면 "입"처럼 보였다
                         //  ⚠️ 튀는 작은 방울 · 자국에 검은 테를 두르면 테가 방울보다 굵어 **작은 얼굴**처럼 보였다 — 테 없이
                         Shape(pr, pc, disc);
-                        //  양옆으로 튀는 방울 넷 (둘은 높게 · 둘은 낮게)
-                        for (int q = 0; q < 4; q++)
+                        //  튀는 방울 — ⚠️ (10-18 루프 13) 좌우 대칭 넷이 늘 같은 자리라 물 자국과 함께 **우는 얼굴**처럼 읽혔다.
+                        //     튈 때마다 개수(3~5) · 방향 · 높이 · 크기를 흩뜨린다 (방울 자리 · 회차로 정해서 한 번 튈 동안은 그대로)
+                        int seedS = i * 97 + cyc * 13;
+                        int cnt = 3 + (int)(Hash(seedS) * 2.99f);
+                        for (int q = 0; q < cnt; q++)
                         {
-                            int sd = q % 2 == 0 ? -1 : 1;
-                            float hi = q < 2 ? 1f : 0.55f, far = q < 2 ? 3.6f : 6.0f;
+                            float hq = Hash(seedS + q * 7 + 1), hq2 = Hash(seedS + q * 11 + 3);
+                            int sd = hq < 0.5f ? -1 : 1;
+                            float hi = 0.45f + hq2 * 0.75f, far = 2.2f + Hash(seedS + q * 5 + 2) * 4.5f;
                             float bx = src.x + sd * e * r * far, by = land - Mathf.Sin(u * Mathf.PI) * r * 5.2f * hi;
-                            float bs = r * (q < 2 ? 1.05f : 0.8f) * (1f - u * 0.5f);
+                            float bs = r * (0.55f + hq2 * 0.6f) * (1f - u * 0.5f);
                             var bc = water; bc.a = (1f - u * u);
                             var br = new Rect(bx - bs * 0.5f, by - bs * 0.5f, bs, bs);
                             Shape(br, bc, disc);
