@@ -134,11 +134,12 @@ namespace SlimeEscape
                 float at = StarLead + k * StarBeat;
                 if (el < at) continue;
                 float u = Mathf.Clamp01((el - at) / StarPop);
-                float pop = 1f + (1f - u) * (1f - u) * 1.7f;      // 크게 나왔다가 제자리로
+                bool got = k < _resultStars;
+                //  (10-19 루프 29) 못 받은 빈 별까지 2.7배로 튀어 글자를 덮었다 → 받은 별만 크게, 빈 별은 제자리에서 살짝 · 옅게 나타난다
+                float pop = 1f + (1f - u) * (1f - u) * (got ? 1.7f : 0.12f);      // 크게 나왔다가 제자리로
                 var r = new Rect(w * 0.5f - total * 0.5f + k * (sz + gap), sy, sz, sz);
 
-                bool got = k < _resultStars;
-                var col = got ? StarLit : new Color(1f, 1f, 1f, 0.20f);
+                var col = got ? StarLit : new Color(1f, 1f, 1f, 0.20f * u);
                 if (got) col = Color.Lerp(Color.white, StarLit, u);   // 박히는 순간 하얗게 번쩍
 
                 var m = GUI.matrix;
@@ -1881,9 +1882,9 @@ namespace SlimeEscape
 
             //  (10-19 루프 27) 높이 70 에 못박혀 **정보 알약 아랫줄에 겹쳤다** → 힌트 안내 띠와 같은 어두운 알약,
             //     아래 · 위 중 슬라임 · 홈을 덜 가리는 쪽 (NoteCover)
-            if (_replay)
+            if (_replay && !_won)   // (루프 28) 문이 열리면 「문이 열렸다」와 겹쳐서 감춘다 — 재생도 끝난 때다
             {
-                string rt = $"정답 재생 중  {_replayAt}/{def.sol.Length}  ·  아무 키나 누르면 멈춤";
+                string rt =$"정답 재생 중  {_replayAt}/{def.sol.Length}  ·  아무 키나 누르면 멈춤";
                 var rs = new GUIStyle(_sSmall) { alignment = TextAnchor.MiddleCenter };
                 if (MenuFontHas(rt)) { rs.font = _menuFont; rs.fontSize = Px(14f * _uiScale); }
                 SetTextCol(rs, new Color(0.88f, 0.91f, 0.90f, 0.95f));
