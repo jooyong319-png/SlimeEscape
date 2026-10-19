@@ -1725,9 +1725,10 @@ namespace SlimeEscape
                 }
                 float w0 = useDots ? need * (dot + dg) - dg : st.CalcSize(new GUIContent(fillTxt)).x;
                 float w1 = doorTxt != null ? st.CalcSize(new GUIContent(doorTxt)).x : 0f;
-                float fic = _L.Star >= 0 ? ph * 0.62f : 0f;                  // 친구 아이콘 자리
-                float w2 = stepTxt != null ? st.CalcSize(new GUIContent(stepTxt)).x + (fic > 0f ? fic + 4f * _uiScale : 0f) : 0f;
+                float fic = _L.Star >= 0 ? ph * 0.74f : 0f;                  // 친구 아이콘 자리
                 float sep = gapX * 2f + 1f;
+                //  (10-19 루프 26) 친구 아이콘이 「0걸음」에 붙어 걸음 아이콘처럼 읽혔다 → 제 칸을 따로 (구분선)
+                float w2 = stepTxt != null ? st.CalcSize(new GUIContent(stepTxt)).x + (fic > 0f ? fic * 0.8f + sep : 0f) : 0f;
                 float pw = pad * 2f + w0 + (doorTxt != null ? sep + w1 : 0f) + (stepTxt != null ? sep + w2 : 0f);
                 float px = w * 0.5f - pw * 0.5f, py = barY + 6f * _uiScale;
                 var pill = BgCol; pill.a = 1f;   // 불투명 — 반투명이면 양 끝 반원과 겹치는 자리가 진해진다
@@ -1765,8 +1766,9 @@ namespace SlimeEscape
                     x += gapX; Bar(new Rect(x, cy - ph * 0.28f, 1f, ph * 0.56f), sepCol); x += 1f + gapX;
                     if (fic > 0f)
                     {
-                        FriendIcon(new Rect(x, cy - fic * 0.55f, fic, fic), _st.Sc != 0);
-                        x += fic + 4f * _uiScale;
+                        FriendIcon(new Rect(x - fic * 0.1f, cy - fic * 0.52f, fic, fic), _st.Sc != 0);
+                        x += fic * 0.8f;
+                        x += gapX; Bar(new Rect(x, cy - ph * 0.28f, 1f, ph * 0.56f), sepCol); x += 1f + gapX;
                     }
                     GUI.Label(new Rect(x, py, w2 + 4f, ph), stepTxt, st);
                 }

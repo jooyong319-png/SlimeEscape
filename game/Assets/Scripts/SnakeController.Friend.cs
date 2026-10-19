@@ -420,7 +420,17 @@ namespace SlimeEscape
                 var hr = new Rect(r.x + r.width * 0.05f, r.y, r.width * 0.9f, r.height);
                 var ic = InkCol; ic.a = a;
                 Shape(hr, ic, _hexInk.texture);
-                var gc = GlassCol; gc.a = Mathf.Min(1f, GlassCol.a * 1.6f) * a;
+                //  (10-19 루프 26) 속이 빈 회색 방울로 읽혀 → 판 속 수정처럼 **안에 그 친구가 비친다**
+                {
+                    var body = new Rect(hr.x + hr.width * 0.18f, hr.y + hr.height * 0.36f, hr.width * 0.64f, hr.height * 0.50f);
+                    var t = _frTint.a > 0f ? _frTint : FriendTints[0]; t.a = a * 0.85f;
+                    Shape(body, t, PixelSprites.Drop(0).texture);
+                    var ink = InkCol; ink.a = a * 0.85f;
+                    float e = Mathf.Max(1.5f, hr.width * 0.10f);
+                    Shape(new Rect(body.center.x - body.width * 0.22f - e * 0.5f, body.y + body.height * 0.38f, e, e), ink, PixelSprites.Disc().texture);
+                    Shape(new Rect(body.center.x + body.width * 0.22f - e * 0.5f, body.y + body.height * 0.38f, e, e), ink, PixelSprites.Disc().texture);
+                }
+                var gc = GlassCol; gc.a = Mathf.Min(1f, GlassCol.a * 1.0f) * a;
                 Shape(hr, gc, _hexSolid.texture);
                 var rc = GlassRim; rc.a *= a;
                 Shape(hr, rc, _hexRing.texture);
