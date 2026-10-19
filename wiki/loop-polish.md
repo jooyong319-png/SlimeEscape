@@ -62,7 +62,7 @@
 
 ## 한 것
 
-(아래로 쌓는다) · 페이지: https://claude.ai/artifact/SCrcdGcXERk45yFTXFiRHc
+(아래로 쌓는다) · 페이지: https://claude.ai/artifact/SCrcdGcXERk45yFTXFiRHc (첫 계정) · 10-19 32회부터 지금 계정: https://claude.ai/artifact/A4cqazgLuGmSfCBQdPd2zn (같은 내용 다시 올림)
 
 - **1** (10-18) 굴 넘김 카드: 단색 덮개 + 가는 글자 → `TunnelTex` 좁은 굴 + 출구 빛(뒤 굴일수록 큼) 위 메뉴 글꼴 · 검은 테. 커밋 `b6869aa`
 - **2** (10-18) 결과 카드 CLEAR · 걸음 줄 · 새 기록: 메뉴 글꼴 + 테 (문구 그대로). ⚠️ 사진 도구 `result:N` 은 판을 먼저 띄워야 찍힌다(`level:1,result:2`). 커밋 d7c6d1e
