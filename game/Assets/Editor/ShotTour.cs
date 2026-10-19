@@ -89,7 +89,7 @@ namespace SlimeEscape.EditorTools
                     _steps.Add((prefix + "-" + s + "-" + _steps.Count.ToString("00") + "-" + k.Replace(':', '_'), () => Show(k), wait));
                 }
             }
-            _steps.Add((null, () => { Show("title"); SetSize("960x600"); }, 0.2f));
+            _steps.Add((null, () => { SnakeController.TouchOverride = false; Show("title"); SetSize("960x600"); }, 0.2f));
             _at = 0; _pending = null; _c = null;
             SnakeController.HideDevHint = true;          // 찍는 동안 「F1」 을 숨긴다 — 끝나면 되돌린다
             _next = EditorApplication.timeSinceStartup + 0.8;
@@ -166,6 +166,9 @@ namespace SlimeEscape.EditorTools
                 case "wait": break;   // 아무것도 안 하고 @초 뒤에 한 장 더 (재생 · 연출 도중을 이어 찍을 때)
                 case "replay":
                     typeof(SnakeController).GetMethod("StartReplay", Bf).Invoke(_c, null);
+                    break;
+                case "touch":   // (10-20 루프 37) 폰 터치 화면(방향 단추)으로 — 투어가 끝나면 꺼진다
+                    SnakeController.TouchOverride = true;
                     break;
                 case "endtable":   // (10-19 루프 33) 엔딩 뒤 기록 표
                     Set("_endTable", true);

@@ -742,7 +742,9 @@ namespace SlimeEscape
         // ---- 손가락 조작 ----
         // 🔴 휴대폰엔 키보드가 없다. 그리고 한 판에 100걸음을 넘기기도 하므로
         //    스와이프만 두면 손이 아프다 — 방향 패드를 같이 둔다.
-        bool Touchy => Application.isMobilePlatform || Input.touchSupported;
+        bool Touchy => TouchOverride || Application.isMobilePlatform || Input.touchSupported;
+        /// (10-20 루프 37) 에디터 사진 도구가 폰 화면(방향 단추)을 찍을 때만 켠다 — 게임에선 늘 false
+        public static bool TouchOverride;   // 에디터 어셈블리에서 부르므로 public
         Vector2 _swipeFrom;
         bool _swiping;
         float _uiScale = 1f;
@@ -919,7 +921,7 @@ namespace SlimeEscape
             if (_cam != null)
                 _cam.rect = !Def.tutorial ? new Rect(0f, 0f, 1f, 1f)
                           : Tall(Screen.width, Screen.height) ? new Rect(0f, GuideH, 1f, 1f - GuideH)
-                                                              : new Rect(0f, 0f, 1f - GuideW, 1f);
+                                                              : TutCamRect(Screen.width, Screen.height);
 
             _L = SnakeLevels.ToLevel(Def, _gravity);
             ApplyCaveLook(ChapterOf(Def));   // 🔴 BuildBoard 보다 먼저 — 칠할 색을 굴에 맞춘다
@@ -1195,6 +1197,20 @@ namespace SlimeEscape
                     float y0 = Screen.height * 0.5f - half, y1 = Screen.height * 0.5f + half;
                     float push = y0 < topPx ? topPx - y0 : y1 > Screen.height - botPx ? (Screen.height - botPx) - y1 : 0f;
                     cy += push / ppu;
+                }
+            }
+            //  (10-20 루프 37) 가로 튜토리얼 + 폰(터치): 판이 안내판 왼쪽 칸을 다 써서 ↑ 단추가 발판을, 되돌리기가 판 끝을 덮었다 →
+            //     좌우 단추 폭을 비우고 그 사이에 판을 둔다 (위 · 아래 띠와 같은 방식)
+            if (!_demo && Def != null && Def.tutorial && Touchy && !Tall(Screen.width, Screen.height))
+            {
+                float cw = _cam.pixelWidth, chh = _cam.pixelHeight;
+                PadBands(cw, chh, out float bl, out float br);
+                float band = cw - bl - br, bw = halfW + 0.15f;
+                if (band > cw * 0.3f)
+                {
+                    if (bw * 2f * chh / (2f * size) > band) size = bw * chh / band;
+                    float ppu = chh / (2f * size);
+                    cx -= (bl - br) * 0.5f / ppu;
                 }
             }
             _camWant = new Vector3(cx, cy, -10);

@@ -253,6 +253,18 @@ namespace SlimeEscape
         /// 🔴 여섯 장을 돌려 보여준다 — → ← ↓ ↑ · 조각 · 홈.
         /// 글로만 쓰면 안 읽힌다. 작더라도 **움직이는 걸** 봐야 안다.
         /// </summary>
+        /// 가로 튜토리얼의 판 자리 (카메라 0~1) — 안내판 왼쪽.
+        /// ⚠️ (10-20 루프 37) 폰 단추 폭만큼 **이 칸을 좁혔더니** 칸 밖 띠가 매 프레임 안 지워져 반투명 단추가 하얗게 쌓였다.
+        ///    칸은 그대로 두고, 단추 폭은 AimCamera 가 판을 줄이고 옮겨서 비운다
+        Rect TutCamRect(float w, float h) => new Rect(0f, 0f, 1f - GuideW, 1f);
+
+        /// 폰(터치) 단추가 차지하는 좌 · 우 폭 (화면 화소). Pad() 와 같은 식 — 한쪽을 바꾸면 같이 바꿀 것
+        void PadBands(float pw, float h, out float left, out float right)
+        {
+            float b = Mathf.Clamp(Mathf.Min(pw, h) * 0.105f, 44f, 96f), m = b * 0.28f;
+            left = m * 1.5f + b * 3f; right = m * 1.5f + b * 1.6f;
+        }
+
         void Guide(float w, float h)
         {
             bool tall = Tall(w, h);
@@ -263,7 +275,7 @@ namespace SlimeEscape
             //  (y 는 아래가 0 이다: 세로일 때 판은 띠 **위쪽**을 쓴다)
             if (_cam != null)
                 _cam.rect = tall ? new Rect(0f, ph / h, 1f, 1f - ph / h)
-                                 : new Rect(0f, 0f, 1f - GuideW, 1f);
+                                 : TutCamRect(w, h);
             //  🔴 바탕을 통째로 칠하면 **시범을 덮는다.** IMGUI 는 카메라보다 늘 위다.
             //     그래서 무대 자리만 남기고 네 조각으로 칠한다.
             //     (아래에서 stage 를 잡은 뒤 칠하므로 여기서는 아무것도 안 한다)
