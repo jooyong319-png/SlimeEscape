@@ -360,18 +360,22 @@ namespace SlimeEscape
             }
         }
 
+        /// (10-19 루프 29) 조각이 칸의 10%×5% 라 화면에선 2~3 화소 점이었다 — 친구를 구하는 순간인데 안 보였다.
+        ///    → 수정 모양(마름모) 조각 10개를 칸의 16~24% 로 · 방향 · 속도를 흩뜨린다
         void SpawnShards()
         {
             ClearShards();
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 10; i++)
             {
                 var s = NewSprite("Shard", 9);
-                s.sprite = PixelSprites.Solid();
+                s.sprite = PixelSprites.Diamond();
                 s.transform.position = _frHome;
-                s.transform.localScale = new Vector3(0.10f, 0.05f, 1f);
-                s.color = new Color(0.86f, 0.91f, 0.96f, 0.95f);
-                float a = (i / 8f) * Mathf.PI * 2f + 0.3f;
-                float sp = Mathf.Lerp(2.2f, 3.2f, Hash(_index * 13 + i * 7));
+                float sz = Mathf.Lerp(0.16f, 0.24f, Hash(_index * 7 + i * 3));
+                s.transform.localScale = new Vector3(sz, sz * 1.5f, 1f);
+                s.color = new Color(0.90f, 0.95f, 1f, 0.95f);
+                //  고르게 둥글면 「불러오는 중」 동그라미처럼 보인다 → 방향 · 속도를 흩뜨린다
+                float a = (i / 10f) * Mathf.PI * 2f + 0.3f + (Hash(_index * 5 + i * 11) - 0.5f) * 0.55f;
+                float sp = Mathf.Lerp(1.5f, 3.6f, Hash(_index * 13 + i * 7));
                 _shards.Add((s, new Vector2(Mathf.Cos(a), Mathf.Sin(a) + 0.6f) * sp, Mathf.Lerp(-540f, 540f, Hash(i * 31 + 5))));
             }
         }
@@ -387,7 +391,7 @@ namespace SlimeEscape
                 Vector2 p = _frHome + v * u + new Vector2(0f, -4.5f * u * u);
                 s.transform.position = p;
                 s.transform.rotation = Quaternion.Euler(0, 0, spin * u);
-                var c = s.color; c.a = 0.95f * (1f - u / 0.7f); s.color = c;
+                var c = s.color; c.a = 0.95f * Mathf.Sqrt(Mathf.Max(0f, 1f - u / 0.7f)); s.color = c;   // 끝까지 밝다가 사라진다
             }
         }
 
