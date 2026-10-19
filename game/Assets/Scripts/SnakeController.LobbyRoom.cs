@@ -47,7 +47,7 @@ namespace SlimeEscape
         {
             string key = w + "x" + h;
             if (_roomTex != null && _roomKey == key) return _roomTex;
-            float sc = Mathf.Min(1f, 2048f / Mathf.Max(w, h));
+            float sc = Mathf.Min(1f, 1024f / Mathf.Max(w, h));   // (10-20 루프 40) 2048 → 1024: 1920x1080 에서 굽는 데 0.4~0.6초(쪽 넘길 때마다 멈칫). 부드러운 그림이라 늘려 그려도 티가 안 난다
             int W = Mathf.Max(8, Mathf.RoundToInt(w * sc)), H = Mathf.Max(8, Mathf.RoundToInt(h * sc));
             float s = Mathf.Max(W, H) / 48f;
             var rng = new System.Random(4);

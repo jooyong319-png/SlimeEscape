@@ -167,6 +167,25 @@ namespace SlimeEscape.EditorTools
                 case "replay":
                     typeof(SnakeController).GetMethod("StartReplay", Bf).Invoke(_c, null);
                     break;
+                case "perf":   // (10-20 루프 40) 코드로 굽는 배경 셋의 굽는 시간(ms) — 캐시 열쇠를 지워 새로 굽게 한다
+                    {
+                        int pw = Screen.width, ph = Screen.height;
+                        var sb = new System.Text.StringBuilder("size " + pw + "x" + ph + "\n");
+                        var sw = new System.Diagnostics.Stopwatch();
+                        Set("_endKey", null); sw.Restart();
+                        typeof(SnakeController).GetMethod("EndingTex", Bf).Invoke(_c, new object[] { pw, ph });
+                        sb.AppendLine("EndingTex " + sw.ElapsedMilliseconds + " ms");
+                        Set("_roomKey", null); sw.Restart();
+                        typeof(SnakeController).GetMethod("LobbyRoomTex", Bf).Invoke(_c, new object[] { pw, ph, new Rect(0, 0, 10, 10) });
+                        sb.AppendLine("LobbyRoomTex " + sw.ElapsedMilliseconds + " ms");
+                        var occ = new System.Collections.Generic.List<Rect>();
+                        for (int i = 0; i < 10; i++) occ.Add(new Rect(pw * (0.08f + i * 0.085f), ph * (0.8f - i * 0.06f), pw * 0.07f, ph * 0.08f));
+                        Set("_tunKey", null); sw.Restart();
+                        typeof(SnakeController).GetMethod("TunnelTex", Bf).Invoke(_c, new object[] { pw, ph, occ, ph * 0.05f, ph * 0.05f, 0.3f, false, "perf" + pw + ":" + System.DateTime.Now.Ticks });
+                        sb.AppendLine("TunnelTex " + sw.ElapsedMilliseconds + " ms");
+                        System.IO.File.AppendAllText(_dir + "perf.txt", sb.ToString());
+                    }
+                    break;
                 case "touch":   // (10-20 루프 37) 폰 터치 화면(방향 단추)으로 — 투어가 끝나면 꺼진다
                     SnakeController.TouchOverride = true;
                     break;

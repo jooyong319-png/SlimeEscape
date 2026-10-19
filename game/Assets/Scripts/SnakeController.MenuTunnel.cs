@@ -19,6 +19,9 @@ namespace SlimeEscape
     public partial class SnakeController
     {
         Texture2D _tunTex;
+        const int TunKeep = 6;
+        readonly Dictionary<string, Texture2D> _tunCache = new Dictionary<string, Texture2D>();
+        readonly List<string> _tunOrder = new List<string>();
         string _tunKey;
 
         /// <summary>
@@ -29,7 +32,9 @@ namespace SlimeEscape
         Texture2D TunnelTex(int w, int h, IList<Rect> occ, float gapC, float gapF, float light, bool tall, string key)
         {
             if (_tunTex != null && _tunKey == key) return _tunTex;
-            float sc = Mathf.Min(1f, 2048f / Mathf.Max(w, h));
+            //  (루프 40) 쪽마다 새로 구웠다 — 앞뒤로 넘길 때도 매번. 최근 몇 장은 기억해 둔다
+            if (_tunCache.TryGetValue(key, out var hit) && hit != null) { _tunTex = hit; _tunKey = key; return hit; }
+            float sc = Mathf.Min(1f, 1024f / Mathf.Max(w, h));   // (10-20 루프 40) 2048 → 1024: 1920x1080 에서 굽는 데 0.4~0.6초(쪽 넘길 때마다 멈칫). 부드러운 그림이라 늘려 그려도 티가 안 난다
             int W = Mathf.Max(8, Mathf.RoundToInt(w * sc)), H = Mathf.Max(8, Mathf.RoundToInt(h * sc));
             int A = tall ? H : W, B = tall ? W : H;                 // along · across (그림 화소)
             //  선반 자리를 along/across 로: 가로 = (x, y), 세로 = (위로 간 거리, x)
@@ -175,15 +180,19 @@ namespace SlimeEscape
                     if (PX >= 0 && PX < W && PY >= 0 && PY < H) px[PY * W + PX] = c;
                 }
             }
-            if (_tunTex == null || _tunTex.width != W || _tunTex.height != H)
-            {
-                if (_tunTex != null) Destroy(_tunTex);
-                _tunTex = new Texture2D(W, H, TextureFormat.RGBA32, false)
-                          { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
-            }
+            //  열쇠마다 새 그림 (기억해 둔 것을 덮어쓰지 않게) · 오래된 것부터 버린다
+            _tunTex = new Texture2D(W, H, TextureFormat.RGBA32, false)
+                      { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
             _tunTex.SetPixels32(px);
             _tunTex.Apply();
             _tunKey = key;
+            _tunCache[key] = _tunTex; _tunOrder.Add(key);
+            while (_tunOrder.Count > TunKeep)
+            {
+                string old = _tunOrder[0]; _tunOrder.RemoveAt(0);
+                if (_tunCache.TryGetValue(old, out var t) && t != null && t != _tunTex) Destroy(t);
+                _tunCache.Remove(old);
+            }
             return _tunTex;
         }
     }
