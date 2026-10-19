@@ -167,6 +167,9 @@ namespace SlimeEscape.EditorTools
                 case "replay":
                     typeof(SnakeController).GetMethod("StartReplay", Bf).Invoke(_c, null);
                     break;
+                case "vol":   // (10-19 루프 25) 판 안 소리 막대 판
+                    Set("_volPanel", true);
+                    break;
                 case "swap":
                     typeof(SnakeController).GetMethod("Step", Bf).Invoke(_c, new object[] { SnakeEngine.Dir.Swap });
                     break;

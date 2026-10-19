@@ -640,10 +640,14 @@ namespace SlimeEscape
             var hs = new GUIStyle(_sMid)
                      { alignment = TextAnchor.MiddleCenter, fontSize = Px(Mathf.Clamp(ph2 * 0.115f, 14f, 22f)) };
             hs.normal.textColor = new Color(1, 1, 1, 0.92f);
-            GUI.Label(new Rect(ix, box.y + ph2 * 0.09f, iw, ph2 * 0.16f),
-                      _mute ? "소리 꺼짐" : "소리  " + Mathf.RoundToInt(_volume * 100) + "%", hs);
+            //  (10-19 루프 25) 제목만 옛 글꼴이었다 → 설정 화면과 같은 굵은 글자 + 테.
+            //     막대 손잡이가 아래 「음소거」 단추에 닿아서 제목 · 막대를 조금 올렸다
+            string vt2 = _mute ? "소리 꺼짐" : "소리  " + Mathf.RoundToInt(_volume * 100) + "%";
+            var tr2 = new Rect(ix, box.y + ph2 * 0.06f, iw, ph2 * 0.16f);
+            if (MenuFontHas(vt2)) { hs.font = _menuFont; InkText(tr2, vt2, hs, new Color(0.90f, 0.93f, 0.91f, 1f), 1f); }
+            else GUI.Label(tr2, vt2, hs);
 
-            var barR = new Rect(ix, box.y + ph2 * 0.36f, iw, Mathf.Max(8f, ph2 * 0.075f));
+            var barR = new Rect(ix, box.y + ph2 * 0.30f, iw, Mathf.Max(8f, ph2 * 0.075f));
             if (_mute)
             {
                 Shape(barR, HoleCol, PixelSprites.Soft().texture);
