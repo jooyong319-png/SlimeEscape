@@ -137,8 +137,11 @@ namespace SlimeEscape.EditorTools
             Set("_intro", false); Set("_result", false); Set("_allDone", false);
         }
 
+        static int _fpsF; static float _fpsT; static string _fpsTag = "";
+
         static void Show(string key)
         {
+            if (key != "fps" && key != "fpsend" && key != "wait") _fpsTag = key;
             string[] p = key.Split(':');
             int arg = p.Length > 1 && int.TryParse(p[1], out int a) ? a : -1;
             switch (p[0])
@@ -166,6 +169,15 @@ namespace SlimeEscape.EditorTools
                 case "wait": break;   // 아무것도 안 하고 @초 뒤에 한 장 더 (재생 · 연출 도중을 이어 찍을 때)
                 case "replay":
                     typeof(SnakeController).GetMethod("StartReplay", Bf).Invoke(_c, null);
+                    break;
+                case "fps":   // (10-20 루프 41) 이 화면의 프레임 세기 시작 — fpsend 까지
+                    _fpsF = Time.frameCount; _fpsT = Time.realtimeSinceStartup;
+                    break;
+                case "fpsend":
+                    {
+                        float dt = Time.realtimeSinceStartup - _fpsT; int n = Time.frameCount - _fpsF;
+                        System.IO.File.AppendAllText(_dir + "fps.txt", Screen.width + "x" + Screen.height + "  " + _fpsTag + "  " + (n / Mathf.Max(0.01f, dt)).ToString("0.0") + " fps  (" + (1000f * dt / Mathf.Max(1, n)).ToString("0.0") + " ms)\n");
+                    }
                     break;
                 case "perf":   // (10-20 루프 40) 코드로 굽는 배경 셋의 굽는 시간(ms) — 캐시 열쇠를 지워 새로 굽게 한다
                     {
