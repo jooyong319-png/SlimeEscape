@@ -167,6 +167,12 @@ namespace SlimeEscape.EditorTools
                 case "replay":
                     typeof(SnakeController).GetMethod("StartReplay", Bf).Invoke(_c, null);
                     break;
+                case "askwipe":   // (10-19 루프 31) 타이틀 「새로 하기」 확인
+                    Set("_askWipe", true);
+                    break;
+                case "askreset":  // 설정 「진행 지우기」 확인
+                    Set("_askReset", true);
+                    break;
                 case "undo":   // (10-19 루프 30) 되돌리기 한 번
                     typeof(SnakeController).GetMethod("Undo", Bf).Invoke(_c, null);
                     break;

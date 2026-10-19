@@ -1314,11 +1314,7 @@ namespace SlimeEscape
 
             if (_askWipe)
             {
-                var ws = new GUIStyle(_sMid)
-                         { alignment = TextAnchor.MiddleRight,
-                           fontSize = Px(Mathf.Clamp(rowH * 0.36f, 12f, 18f)) };
-                ws.normal.textColor = new Color(1, 0.82f, 0.62f, 0.95f);
-                GUI.Label(new Rect(rx, ry - rowH, colW, rowH), "지금까지 한 것이 지워집니다", ws);
+                WipeWarn(new Rect(rx, ry - rowH, colW, rowH), rowH);
 
                 if (BtnText(new Rect(rx, ry, colW, rowH), "지우고 새로 하기"))
                 { _askWipe = false; StartShowBegin(0); return; }
@@ -1378,6 +1374,16 @@ namespace SlimeEscape
             foreach (var d in _L.Doors) foreach (int c in d.Cells) if (under(c)) n += 2f;
             for (int i = 0; i < _L.Foods.Count; i++) if (!SnakeEngine.IsEaten(_st, i) && under(_L.Foods[i])) n += 1f;
             return n;
+        }
+
+        /// 진행을 지우기 전 경고 한 줄 (타이틀 「새로 하기」 · 설정 「진행 지우기」 같이 씀).
+        /// (10-19 루프 31) 타이틀만 가는 옛 글꼴에 **주황빛**이었다 — 주황은 조각 몫(색 규칙) → 무채색 굵은 글자 + 테
+        void WipeWarn(Rect r, float rowH)
+        {
+            const string t = "지금까지 한 것이 지워집니다";
+            var ws = new GUIStyle(_sMid) { alignment = TextAnchor.MiddleRight, fontSize = Px(Mathf.Clamp(rowH * 0.36f, 12f, 18f)) };
+            if (MenuFontHas(t)) { ws.font = _menuFont; InkText(r, t, ws, new Color(0.78f, 0.81f, 0.80f, 1f), 1f); }
+            else { ws.normal.textColor = new Color(1f, 1f, 1f, 0.75f); GUI.Label(r, t, ws); }
         }
 
         void Settings(float w, float h)
@@ -1440,7 +1446,9 @@ namespace SlimeEscape
                 _mute = !_mute;
                 PlayerPrefs.SetInt(MuteKey, _mute ? 1 : 0); PlayerPrefs.Save();
             }
-            if (BtnText(new Rect(bx, by + gap * 2f, bw, bh), "조작 안내 다시 보기"))
+            //  (10-19 루프 31) 지우기를 물을 땐 이 자리에 **무엇이 지워지는지** 적는다 — 전엔 단추 글만 「정말 지웁니다」로 바뀌었다
+            if (_askReset) WipeWarn(new Rect(bx, by + gap * 2f, bw, bh), bh);
+            else if (BtnText(new Rect(bx, by + gap * 2f, bw, bh), "조작 안내 다시 보기"))
             { _settings = false; _intro = true; _introFrom = 3; return; }
 
             if (_askReset)
