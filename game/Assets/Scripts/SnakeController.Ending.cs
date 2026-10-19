@@ -115,11 +115,10 @@ namespace SlimeEscape
             float gap = R * 2.6f;
             //  줄 전체가 왼쪽 밖에서 들어와 오른쪽 출구 빛 속으로 — 맨 앞이 슬라임
             float lead = Mathf.Lerp(-w * 0.10f, w * 1.10f, Mathf.Clamp01(t / EndWalk));
-            float slimeW = R * 4.2f, slimeH = R * 1.6f;
             //  친구들 (뒤에서부터 그려 앞이 위로)
             for (int i = shown - 1; i >= 0; i--)
             {
-                float x = lead - slimeW * 0.6f - (i + 1) * gap;
+                float x = lead - R * 2.0f * (1f + 0.93f * 2f) - R * 1.4f - i * gap;   // 슬라임 마디 셋 뒤부터
                 if (x < -R * 2f || x > w + R * 2f) continue;
                 int li = i < _rescuedIdx.Count ? _rescuedIdx[i] : i;
                 var tint = FriendTints[Mathf.Abs(li) % FriendTints.Length];
@@ -130,19 +129,46 @@ namespace SlimeEscape
                 float a = Mathf.Clamp01((w * 1.02f - x) / (w * 0.14f));       // 빛 속으로 사라진다
                 PalDraw(x, EndFloorAt(x) + R * 0.05f - hop, R * (1f + i * 0.015f), tint, feat, sq, 1f, false, a, -Mathf.Cos(ph) * 6f);
             }
-            //  슬라임 — 맨 앞 (아래가 퍼진 덩어리 + 머리 마름모)
+            //  슬라임 — 맨 앞. (10-19 루프 23) 넓적한 덩어리 하나였다 → **게임 속과 같은 마디 셋**
+            //     (밑이 퍼진 둥근 네모 · 이음매로 붙음) + 머리에 빛나는 마름모 열쇠. 마디가 차례로 꿈틀대며 간다
             {
                 float x = lead;
                 float a = Mathf.Clamp01((w * 1.02f - x) / (w * 0.14f));
-                if (x > -slimeW && a > 0.01f)
+                float cell = R * 2.0f, step = cell * 0.93f;   // 친구와 같은 크기 · 게임 속처럼 거의 붙게
+                if (x > -step * 3f && a > 0.01f)
                 {
-                    float bob = Mathf.Abs(Mathf.Sin(t * 6f)) * R * 0.18f;
-                    var br = new Rect(x - slimeW, EndFloorAt(x - slimeW * 0.5f) - slimeH - bob + R * 0.05f, slimeW, slimeH + bob);
+                    const int n2 = 3;
+                    var segs = new Rect[n2];
+                    for (int i = 0; i < n2; i++)
+                    {
+                        float sx = x - step * i - cell;
+                        float hop = Mathf.Max(0f, Mathf.Sin(t * 6f - i * 0.9f)) * R * 0.16f;
+                        float sq = hop < R * 0.02f ? 0.06f : 0f;
+                        segs[i] = new Rect(sx - cell * sq * 0.5f, EndFloorAt(sx + cell * 0.5f) - cell * (1f - sq) - hop + R * 0.05f, cell * (1f + sq), cell * (1f - sq));
+                    }
                     var drop = PixelSprites.Drop(PixelSprites.DropLevels - 1).texture;
-                    InkRing(br, drop, a);
-                    Shape(br, new Color(BodyCol.r, BodyCol.g, BodyCol.b, a), drop);
-                    var dr = new Rect(br.xMax - slimeH * 0.75f, br.y + br.height * 0.22f, slimeH * 0.42f, slimeH * 0.58f);
-                    Shape(dr, new Color(1f, 1f, 1f, a), PixelSprites.Diamond().texture);
+                    var bc = new Color(BodyCol.r, BodyCol.g, BodyCol.b, a);
+                    for (int i = 0; i < n2; i++) InkRing(segs[i], drop, a);
+                    for (int i = 0; i < n2; i++) Shape(segs[i], bc, drop);
+                    //  이음매 — 마디 사이 틈을 메운다 (게임 속 이음매와 같은 일)
+                    for (int i = 0; i + 1 < n2; i++)
+                    {
+                        Rect p = segs[i], q = segs[i + 1];
+                        float top = Mathf.Max(p.y, q.y) + cell * 0.18f, bot = Mathf.Min(p.yMax, q.yMax) - cell * 0.12f;
+                        if (bot > top) Shape(new Rect(q.center.x, top, p.center.x - q.center.x, bot - top), bc, Solid(Color.white));
+                    }
+                    //  머리 열쇠: 빛 · 테 · 속 (게임 속 KeyUp 과 같은 비율 · 같은 번쩍임)
+                    var hd = segs[0];
+                    float spark = Mathf.Exp(-Mathf.Repeat(t, KeyBlink) * 7f), breathe = 0.5f + 0.5f * Mathf.Sin(t * 2.3f);
+                    float lit = Mathf.Max(spark, 0.22f * breathe);
+                    var kc = new Vector2(hd.center.x + cell * 0.06f, hd.center.y - cell * 0.10f);
+                    float kw = 0.42f * cell * (1f + 0.05f * lit), kh = 0.58f * cell * (1f + 0.08f * lit);
+                    var gc = CoreCol; gc.a = (0.10f + 0.26f * lit) * a;
+                    Shape(new Rect(kc.x - kh * 0.95f, kc.y - kh * 0.95f, kh * 1.9f, kh * 1.9f), gc, PixelSprites.Disc().texture);
+                    var rc = Color.Lerp(CoreRing, CoreCol, 0.35f + 0.65f * lit); rc.a *= a;
+                    Shape(new Rect(kc.x - kw * 0.5f, kc.y - kh * 0.5f, kw, kh), rc, PixelSprites.Diamond().texture);
+                    var cc = Color.Lerp(CoreCol, Color.white, 0.75f * lit); cc.a *= a;
+                    Shape(new Rect(kc.x - kw * 0.26f, kc.y - kh * 0.26f, kw * 0.52f, kh * 0.52f), cc, PixelSprites.Diamond().texture);
                 }
             }
             //  다 나간 뒤 화면이 따뜻한 빛으로 번진다
