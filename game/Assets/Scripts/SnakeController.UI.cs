@@ -389,7 +389,7 @@ namespace SlimeEscape
                     if (tall) srR = new Rect(r.x, r.y - ledH * 1.05f - (first + k == nowAt ? ledW * 0.30f : 0f), r.width * 0.66f, ledH * 0.95f);
                     StarText(srR, ss, starS, Color.white, false, true);
                     if (HasFriend(li))
-                        NodeFriend(new Rect(r.xMax - ledW * 0.36f, r.y - ledW * 0.27f, ledW * 0.30f, ledW * 0.30f),
+                        NodeFriend(new Rect(r.xMax - ledW * 0.42f, r.y - ledW * 0.27f, ledW * 0.30f, ledW * 0.30f),   // (10-19 루프 22) 선반 끝에 걸쳐 보여 안쪽으로
                                    _recs.TryGetValue(d.id, out int frec) && frec < StarBit, li);
                 }
 

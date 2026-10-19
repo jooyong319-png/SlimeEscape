@@ -144,7 +144,13 @@ namespace SlimeEscape
                 float s = r.height * 1.2f;
                 var hr = new Rect(c0.x - s * 0.4f, c0.y - s * 0.5f, s * 0.8f, s);
                 Shape(new Rect(hr.x - 1.5f, hr.y - 1.5f, hr.width + 3f, hr.height + 3f), InkCol, _hexSolid.texture);
-                Shape(hr, new Color(0.80f, 0.86f, 0.92f, 0.42f), _hexSolid.texture);
+                //  (10-19 루프 22) 속이 빈 수정은 판 안의 「친구가 갇힌 수정」과 이어지지 않았다 → 안에 그 친구를 흐리게
+                {
+                    var tint = FriendTints[Mathf.Abs(li) % FriendTints.Length];
+                    string feat = Feats[Mathf.Abs(li * 7 + 3) % Feats.Length];
+                    PalDraw(c0.x, hr.yMax - s * 0.20f, hr.width * 0.30f, tint, feat, 0f, 0f, false, 0.75f);
+                }
+                Shape(hr, new Color(0.80f, 0.86f, 0.92f, 0.30f), _hexSolid.texture);
                 Shape(hr, new Color(0.96f, 0.98f, 1f, 1f), _hexRing.texture);
                 float ph = Mathf.Repeat(Time.unscaledTime * 0.45f + li * 0.37f, 1f);
                 if (ph < 0.12f)
