@@ -1879,9 +1879,22 @@ namespace SlimeEscape
                 //    튜토리얼에서는 오른쪽 안내판(Guide)이 그대로 Coach() 를 보여준다.
             }
 
+            //  (10-19 루프 27) 높이 70 에 못박혀 **정보 알약 아랫줄에 겹쳤다** → 힌트 안내 띠와 같은 어두운 알약,
+            //     아래 · 위 중 슬라임 · 홈을 덜 가리는 쪽 (NoteCover)
             if (_replay)
-                GUI.Label(new Rect(0, 70, w, 22),
-                    $"정답 재생 중  {_replayAt}/{def.sol.Length}   (아무 키나 누르면 멈춤)", _sMid);
+            {
+                string rt = $"정답 재생 중  {_replayAt}/{def.sol.Length}  ·  아무 키나 누르면 멈춤";
+                var rs = new GUIStyle(_sSmall) { alignment = TextAnchor.MiddleCenter };
+                if (MenuFontHas(rt)) { rs.font = _menuFont; rs.fontSize = Px(14f * _uiScale); }
+                SetTextCol(rs, new Color(0.88f, 0.91f, 0.90f, 0.95f));
+                float rw = rs.CalcSize(new GUIContent(rt)).x + 28f * _uiScale, rh = 24f * _uiScale;
+                var rr = new Rect(w * 0.5f - rw * 0.5f, h - 66f * _uiScale, rw, rh);
+                var rtop = new Rect(rr.x, 88f * _uiScale, rw, rh);
+                if (NoteCover(rtop) < NoteCover(rr)) rr = rtop;
+                PillInk(rr, 0.9f);
+                Pill(rr, new Color(BgCol.r, BgCol.g, BgCol.b, 0.94f));
+                GUI.Label(rr, rt, rs);
+            }
 
             if (Touchy && !_replay) Pad(w, h);
 
