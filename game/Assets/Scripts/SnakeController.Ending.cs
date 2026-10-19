@@ -90,6 +90,20 @@ namespace SlimeEscape
             return _endTex;
         }
 
+        /// (10-19 루프 24) 굴 깊은 곳(왼쪽)은 어둡게, 출구 빛 가까이는 따뜻한 빛을 받아 밝게.
+        ///    전엔 어디서나 같은 색이다가 출구에서 반투명해져 유령처럼 사라졌다 → 빛에 **물들며** 사라진다
+        static Color EndLit(Color c, float x, float w)
+        {
+            float u = Mathf.Clamp01(x / Mathf.Max(1f, w));
+            float dark = Mathf.Lerp(0.55f, 1f, Mathf.SmoothStep(0f, 1f, u / 0.5f));
+            var o = new Color(c.r * dark, c.g * dark, c.b * dark, c.a);
+            float g = Mathf.Clamp01((u - 0.5f) / 0.5f);
+            return Color.Lerp(o, new Color(1f, 0.97f, 0.90f, c.a), g * g * 0.65f);
+        }
+
+        /// 빛 속으로 사라지는 알파 — 거의 화면 끝(가장 밝은 곳)에서만
+        static float EndFade(float x, float w) => Mathf.Clamp01((w * 1.05f - x) / (w * 0.09f));
+
         float EndFloorAt(float x)
         {
             if (_endFloor == null || _endFloor.Length == 0) return 0f;
@@ -126,14 +140,14 @@ namespace SlimeEscape
                 float ph = t * 7f + i * 1.3f;
                 float hop = Mathf.Abs(Mathf.Sin(ph)) * R * 0.45f;
                 float sq = hop < R * 0.05f ? 0.12f : 0f;
-                float a = Mathf.Clamp01((w * 1.02f - x) / (w * 0.14f));       // 빛 속으로 사라진다
-                PalDraw(x, EndFloorAt(x) + R * 0.05f - hop, R * (1f + i * 0.015f), tint, feat, sq, 1f, false, a, -Mathf.Cos(ph) * 6f);
+                float a = EndFade(x, w);
+                PalDraw(x, EndFloorAt(x) + R * 0.05f - hop, R * (1f + i * 0.015f), EndLit(tint, x, w), feat, sq, 1f, false, a, -Mathf.Cos(ph) * 6f);
             }
             //  슬라임 — 맨 앞. (10-19 루프 23) 넓적한 덩어리 하나였다 → **게임 속과 같은 마디 셋**
             //     (밑이 퍼진 둥근 네모 · 이음매로 붙음) + 머리에 빛나는 마름모 열쇠. 마디가 차례로 꿈틀대며 간다
             {
                 float x = lead;
-                float a = Mathf.Clamp01((w * 1.02f - x) / (w * 0.14f));
+                float a = EndFade(x, w);
                 float cell = R * 2.0f, step = cell * 0.93f;   // 친구와 같은 크기 · 게임 속처럼 거의 붙게
                 if (x > -step * 3f && a > 0.01f)
                 {
@@ -147,7 +161,7 @@ namespace SlimeEscape
                         segs[i] = new Rect(sx - cell * sq * 0.5f, EndFloorAt(sx + cell * 0.5f) - cell * (1f - sq) - hop + R * 0.05f, cell * (1f + sq), cell * (1f - sq));
                     }
                     var drop = PixelSprites.Drop(PixelSprites.DropLevels - 1).texture;
-                    var bc = new Color(BodyCol.r, BodyCol.g, BodyCol.b, a);
+                    var bc = EndLit(BodyCol, x - step, w); bc.a = a;
                     for (int i = 0; i < n2; i++) InkRing(segs[i], drop, a);
                     for (int i = 0; i < n2; i++) Shape(segs[i], bc, drop);
                     //  이음매 — 마디 사이 틈을 메운다 (게임 속 이음매와 같은 일)
