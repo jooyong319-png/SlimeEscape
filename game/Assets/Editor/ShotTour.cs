@@ -167,6 +167,9 @@ namespace SlimeEscape.EditorTools
                 case "replay":
                     typeof(SnakeController).GetMethod("StartReplay", Bf).Invoke(_c, null);
                     break;
+                case "undo":   // (10-19 루프 30) 되돌리기 한 번
+                    typeof(SnakeController).GetMethod("Undo", Bf).Invoke(_c, null);
+                    break;
                 case "rescue":   // (10-19 루프 29) 갇힌 친구를 지금 구한 것으로 — 구출 연출 보기
                     {
                         var st = F("_st").GetValue(_c);

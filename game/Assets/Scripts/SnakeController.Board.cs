@@ -597,6 +597,8 @@ namespace SlimeEscape
             return sr;
         }
 
+        float[] _foodBackAt = new float[0];   // 조각이 되살아난 시각 (되돌리기 · 처음부터)
+
         /// 빨려드는 진행도 0~1. 이 값으로 홈이 서서히 돌이 된다.
         float SuckT => _drainDone <= 0f ? 1f
                      : Mathf.Clamp01((Time.time - _drainAt) / _drainDone);
@@ -822,9 +824,18 @@ namespace SlimeEscape
                 int fi = i / 2;                                   // 조각마다 빛+반짝임 둘
                 if (fi < _foodViews.Count) _foodExtra[i].enabled = !SnakeEngine.IsEaten(_st, fi);
             }
+            if (_foodBackAt.Length != _foodViews.Count) { _foodBackAt = new float[_foodViews.Count]; for (int i = 0; i < _foodBackAt.Length; i++) _foodBackAt[i] = -9f; }
             for (int i = 0; i < _foodViews.Count; i++)
             {
-                _foodViews[i].enabled = !SnakeEngine.IsEaten(_st, i);
+                bool show = !SnakeEngine.IsEaten(_st, i);
+                //  (10-19 루프 30) 되돌리기 · 처음부터로 조각이 되살아나면 **툭** 나타났다 → 작게 부풀며 살짝 넘쳤다 제 크기로
+                if (show && !_foodViews[i].enabled) _foodBackAt[i] = Time.time;
+                _foodViews[i].enabled = show;
+                {
+                    float t = (Time.time - _foodBackAt[i]) / 0.22f;
+                    float k = t >= 1f ? 1f : 0.3f + 0.7f * (1f + 2.2f * Mathf.Pow(t - 1f, 3) + 1.2f * Mathf.Pow(t - 1f, 2));
+                    _foodViews[i].transform.localScale = Vector3.one * 0.38f * Mathf.Max(0.05f, k);
+                }
                 //  🔴 (10-09) 조각이 **살짝 뜬다** — 먹을 것은 살아 있어 보여야 한다. 조각마다 박자를 어긋낸다
                 if (i < _L.Foods.Count)
                 {
