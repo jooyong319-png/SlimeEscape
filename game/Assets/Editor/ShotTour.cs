@@ -167,6 +167,9 @@ namespace SlimeEscape.EditorTools
                 case "replay":
                     typeof(SnakeController).GetMethod("StartReplay", Bf).Invoke(_c, null);
                     break;
+                case "endtable":   // (10-19 루프 33) 엔딩 뒤 기록 표
+                    Set("_endTable", true);
+                    break;
                 case "askwipe":   // (10-19 루프 31) 타이틀 「새로 하기」 확인
                     Set("_askWipe", true);
                     break;

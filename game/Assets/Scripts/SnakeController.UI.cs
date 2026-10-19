@@ -1630,6 +1630,12 @@ namespace SlimeEscape
                 //  🔴 (10-18 사장님 엔딩 시안 A) 먼저 「굴 밖으로」 장면 (SnakeController.Ending.cs).
                 //     아무 키나 누르면 아래의 친구 시험용 기록 표로 넘어온다
                 if (!_endTable) { EndingScene(w, h); return; }
+                //  (10-19 루프 33) 표로 넘어오면 덮개가 없어 **마지막 판이 표 뒤로 비쳤다** → 엔딩 배경을 어둡게 깐다
+                if (Event.current.type == EventType.Repaint)
+                {
+                    GUI.DrawTexture(new Rect(0, 0, w, h), EndingTex((int)w, (int)h));
+                    GUI.DrawTexture(new Rect(0, 0, w, h), Solid(new Color(BgCol.r, BgCol.g, BgCol.b, 0.86f)));
+                }
                 GUI.Label(new Rect(0, 40, w, 30), "다 깼습니다. 고맙습니다!", _sBig);
                 GUI.Label(new Rect(0, 74, w, 24),
                     "이 화면을 찍어서 보내주세요", _sMid);
