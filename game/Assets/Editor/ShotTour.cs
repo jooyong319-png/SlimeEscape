@@ -173,6 +173,23 @@ namespace SlimeEscape.EditorTools
                 case "replay":
                     typeof(SnakeController).GetMethod("StartReplay", Bf).Invoke(_c, null);
                     break;
+                case "sfxcheck":   // (10-21 루프 63) 효과음마다 최고값 · 잘린 비율 · 평균 크기(RMS) → sfx.txt
+                    {
+                        var clips = F("_sfx").GetValue(_c) as AudioClip[];
+                        var ssb = new System.Text.StringBuilder();
+                        if (clips != null)
+                            foreach (var ac in clips)
+                            {
+                                if (ac == null) continue;
+                                var dd = new float[ac.samples]; ac.GetData(dd, 0);
+                                float pk = 0f, sq = 0f; int clip = 0;
+                                foreach (var v in dd) { float av = Mathf.Abs(v); pk = Mathf.Max(pk, av); sq += v * v; if (av >= 0.999f) clip++; }
+                                ssb.AppendLine(ac.name.PadRight(10) + " 길이 " + ac.length.ToString("0.00") + "s  최고 " + pk.ToString("0.00")
+                                    + "  잘림 " + (100f * clip / dd.Length).ToString("0.0") + "%  RMS " + Mathf.Sqrt(sq / dd.Length).ToString("0.000"));
+                            }
+                        System.IO.File.WriteAllText(_dir + "sfx.txt", ssb.ToString());
+                    }
+                    break;
                 case "zonetest":   // (10-20 루프 55) 단추 자리 판정(OnButtonZone) 결과를 zone.txt 로
                     {
                         var zm = typeof(SnakeController).GetMethod("OnButtonZone", Bf);
