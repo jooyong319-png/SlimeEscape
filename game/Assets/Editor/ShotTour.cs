@@ -170,6 +170,18 @@ namespace SlimeEscape.EditorTools
                 case "replay":
                     typeof(SnakeController).GetMethod("StartReplay", Bf).Invoke(_c, null);
                     break;
+                case "zonetest":   // (10-20 루프 55) 단추 자리 판정(OnButtonZone) 결과를 zone.txt 로
+                    {
+                        var zm = typeof(SnakeController).GetMethod("OnButtonZone", Bf);
+                        float zw = Screen.width, zh = Screen.height;
+                        var zp = new[] { (0.08f, 0.15f, "좌하 방향단추"), (0.5f, 0.5f, "가운데 판"), (0.95f, 0.15f, "우하 되돌리기"),
+                                         (0.5f, 0.95f, "위쪽 띠"), (0.08f, 0.8f, "좌상"), (0.5f, 0.1f, "아래 가운데") };
+                        var zsb = new System.Text.StringBuilder(_fpsTag + " " + zw + "x" + zh + "\n");
+                        foreach (var (fx, fy, nm) in zp)
+                            zsb.AppendLine("  " + nm + " -> " + zm.Invoke(_c, new object[] { new Vector2(zw * fx, zh * fy) }));
+                        System.IO.File.AppendAllText(_dir + "zone.txt", zsb.ToString());
+                    }
+                    break;
                 case "texcount":   // (10-20 루프 42) 살아 있는 Texture2D · Sprite 개수 — 화면을 돌수록 늘면 샌다
                     System.IO.File.AppendAllText(_dir + "tex.txt", _fpsTag + "  tex " + Resources.FindObjectsOfTypeAll<Texture2D>().Length
                         + "  sprite " + Resources.FindObjectsOfTypeAll<Sprite>().Length

@@ -378,13 +378,33 @@ namespace SlimeEscape
             SyncViews();
         }
 
+        /// 화면 점(아래가 0)이 단추 자리인가 — 아래쪽 좌우 단추 띠 · 위쪽 단추 띠
+        bool OnButtonZone(Vector2 p)
+        {
+            float w = Screen.width, h = Screen.height;
+            if (h - p.y < h * 0.14f) return true;                       // 위쪽 띠 (← ? 소리 · 이름표)
+            if (!Touchy || _replay) return false;
+            float pw = (_L != null && Def != null && Def.tutorial && !Tall(w, h)) ? w * (1f - GuideW) : w;
+            PadBands(pw, h, out float bl, out float br);
+            float b = Mathf.Clamp(Mathf.Min(pw, h) * 0.105f, 44f, 96f * Mathf.Clamp(h / 720f, 1.0f, 2.2f));
+            bool low = p.y < b * 3.6f;                                   // 단추 셋 높이 + 여백
+            return low && (p.x < bl || (p.x > pw - br && p.x < pw));
+        }
+
         /// 손가락을 그은 방향. 화면 짧은 쪽의 6%를 넘겨야 한 걸음으로 친다.
         bool Swipe(out SnakeEngine.Dir dir)
         {
             dir = SnakeEngine.Dir.Up;
             if (Input.touchCount == 0) { _swiping = false; return false; }
             var tch = Input.GetTouch(0);
-            if (tch.phase == TouchPhase.Began) { _swipeFrom = tch.position; _swiping = true; return false; }
+            //  (10-20 루프 55) 단추 위에서 시작한 손가락은 밀기로 안 친다 — ← 단추를 누르다 엄지가 조금 미끄러지면
+            //     단추 한 걸음 + 밀기 한 걸음, 두 걸음이 갔다. 방향 · 되돌리기 단추 띠(PadBands)와 위쪽 단추 띠
+            if (tch.phase == TouchPhase.Began)
+            {
+                _swipeFrom = tch.position;
+                _swiping = !OnButtonZone(tch.position);
+                return false;
+            }
             if (!_swiping || (tch.phase != TouchPhase.Ended && tch.phase != TouchPhase.Moved)) return false;
 
             var d = (Vector2)tch.position - _swipeFrom;
