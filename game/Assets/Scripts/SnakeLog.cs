@@ -35,6 +35,11 @@ namespace SlimeEscape
         }
 
         static readonly List<Run> _runs = new List<Run>();
+        //  (10-20 루프 53) 웹에서 브라우저에 **이미 남긴** 판 수. _runs 를 안 비우므로 이걸 안 세면
+        //     Flush 마다 앞 판까지 다시 덧붙여 10판이면 55줄이 쌓였다
+#if UNITY_WEBGL && !UNITY_EDITOR
+        static int _webSaved;
+#endif
         public static IReadOnlyList<Run> Runs => _runs;
 
         public static void Add(Run r)
@@ -76,9 +81,10 @@ namespace SlimeEscape
                 var wb = new StringBuilder(PlayerPrefs.GetString(PrefKey, ""));
                 if (wb.Length == 0) wb.AppendLine(Header);
                 string wnow = System.DateTime.Now.ToString("MM-dd HH:mm");
-                foreach (var r in _runs) wb.AppendLine(Line(r, wnow));
+                for (int i = _webSaved; i < _runs.Count; i++) wb.AppendLine(Line(_runs[i], wnow));
                 PlayerPrefs.SetString(PrefKey, wb.ToString());
                 PlayerPrefs.Save();
+                _webSaved = _runs.Count;
             }
             catch (Exception e) { Debug.LogWarning("[기록] 브라우저에 못 남김 — " + e.Message); }
             return;

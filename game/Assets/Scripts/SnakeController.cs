@@ -778,7 +778,7 @@ namespace SlimeEscape
         //     다음 Play 가 PC 에서도 폰 단추로 떴다. Play 시작 때 한 번만 끈다
         //     (Awake 는 안 된다 — 시범 판도 이 클래스라 투어 도중 생기면 꺼 버린다)
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { TouchOverride = false; }
+        static void ResetStatics() { TouchOverride = false; HideDevHint = false; LobbyFriendsDebug = -1; }
 
         void Awake()
         {
