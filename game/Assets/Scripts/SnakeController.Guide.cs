@@ -441,7 +441,7 @@ namespace SlimeEscape
             }
 
             var ks = new GUIStyle(_sSmall) { alignment = TextAnchor.LowerCenter, wordWrap = false };
-            ks.normal.textColor = new Color(1, 1, 1, 0.40f);
+            ks.normal.textColor = new Color(1, 1, 1, 0.58f);   // (루프 43) 작은 글 기본과 같게
             //  🔴 **되돌리기와 다시하기를 여기서도 말해준다** (09-08 사장님: "튜토쪽에
             //     되돌리기 버튼이 없어. 새로하기랑"). 가르치는 판은 바닥 띠 앞에서
             //     빠져나가므로, 안내판이 유일하게 말할 수 있는 자리다.

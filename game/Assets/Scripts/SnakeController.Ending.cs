@@ -214,7 +214,7 @@ namespace SlimeEscape
             {
                 var hs = new GUIStyle(_sSmall) { alignment = TextAnchor.MiddleCenter };
                 float ha = Mathf.Clamp01((t - 2.5f) / 0.8f);
-                SetTextCol(hs, t > EndWalk ? new Color(0.25f, 0.27f, 0.28f, ha) : new Color(1f, 1f, 1f, 0.45f * ha));
+                SetTextCol(hs, t > EndWalk ? new Color(0.25f, 0.27f, 0.28f, ha) : new Color(1f, 1f, 1f, 0.58f * ha));
                 GUI.Label(new Rect(0, h - 34f * _uiScale, w, 22f * _uiScale), Touchy ? "화면을 누르면 기록 보기" : "아무 키나 누르면 기록 보기", hs);
             }
         }

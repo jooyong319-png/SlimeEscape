@@ -382,7 +382,9 @@ namespace SlimeEscape
             _sSmall = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(13 * _uiScale), alignment = TextAnchor.MiddleCenter };
             _sBig.normal.textColor = new Color(1f, 1f, 1f, 0.88f);
             _sMid.normal.textColor = new Color(1f, 1f, 1f, 0.70f);
-            _sSmall.normal.textColor = new Color(1f, 1f, 1f, 0.40f);
+            //  (10-20 루프 43) 0.40 → 0.58 — 작은 안내(키 안내 · 판 고르기 안내 · 「판 고르기로 가려면 뒤로」 · 「아무 키나 누르면 시작」)가
+            //     배경과 대비 2.6~2.9 : 1 이었다(작은 글은 4.5 : 1 은 돼야 밖에서 폰으로도 읽힌다). 중간 글(0.70)보다는 여전히 옅다
+            _sSmall.normal.textColor = new Color(1f, 1f, 1f, 0.58f);
 
             // 🔴 IMGUI는 GUIStyle마다 지정해야 한다. 하나라도 빠뜨리면 거기만 깨진다.
             if (_krFont != null)
