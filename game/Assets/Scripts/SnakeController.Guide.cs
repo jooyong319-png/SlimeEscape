@@ -261,7 +261,7 @@ namespace SlimeEscape
         /// 폰(터치) 단추가 차지하는 좌 · 우 폭 (화면 화소). Pad() 와 같은 식 — 한쪽을 바꾸면 같이 바꿀 것
         void PadBands(float pw, float h, out float left, out float right)
         {
-            float b = Mathf.Clamp(Mathf.Min(pw, h) * 0.105f, 44f, 96f), m = b * 0.28f;
+            float b = Mathf.Clamp(Mathf.Min(pw, h) * 0.105f, 44f, 96f * Mathf.Clamp(Screen.height / 720f, 1.0f, 2.2f)), m = b * 0.28f;   // _uiScale 과 같은 식 — 첫 OnGUI 전에도 불린다
             left = m * 1.5f + b * 3f; right = m * 1.5f + b * 1.6f;
         }
 

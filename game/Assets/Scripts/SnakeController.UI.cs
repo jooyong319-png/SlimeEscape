@@ -31,7 +31,7 @@ namespace SlimeEscape
         {
             //  🔴 (10-09 디테일 루프 5) 패드가 큰 판의 슬라임 · 바닥을 덮었다 → 조금 작게(0.12 → 0.105) · 옅게.
             //     손가락이 올라간 단추만 또렷해진다 (Btn 의 _btnFade).
-            float b = Mathf.Clamp(Mathf.Min(w, h) * 0.105f, 44f, 96f);   // 버튼 한 변
+            float b = Mathf.Clamp(Mathf.Min(w, h) * 0.105f, 44f, 96f * _uiScale);   // 버튼 한 변 · (루프 46) 상한을 화면 배율만큼 — 고해상도 폰에서 96 에 막혀 엄지보다 작았다
             _btnFade = 0.55f;
             float m = b * 0.28f;                                          // 가장자리 여백
             // 왼쪽 아래 십자 — 판의 단추와 **같은 말투**로 (형광 테 + 어두운 속)
