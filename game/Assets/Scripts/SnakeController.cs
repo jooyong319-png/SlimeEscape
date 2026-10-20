@@ -941,6 +941,7 @@ namespace SlimeEscape
             _slide = 0; _slideAt = -99f;
             _levelAt = Time.time; _nudges = 0; _nudgeShow = -9f;
             _hint = 0; _hintDoor = -1; _tooBig = false; _skipFood.Clear();
+            _replay = false;   // (10-21 루프 58) 정답 재생(F3) 중 다른 판을 고르면 새 판이 저절로 풀렸다
             ReadSolution();   // 무엇을 알려줄 수 있는지 미리 안다 (정답 되짚기라 값이 싸다)
             StartRun();
 
