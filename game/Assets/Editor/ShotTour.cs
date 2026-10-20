@@ -170,6 +170,11 @@ namespace SlimeEscape.EditorTools
                 case "replay":
                     typeof(SnakeController).GetMethod("StartReplay", Bf).Invoke(_c, null);
                     break;
+                case "texcount":   // (10-20 루프 42) 살아 있는 Texture2D · Sprite 개수 — 화면을 돌수록 늘면 샌다
+                    System.IO.File.AppendAllText(_dir + "tex.txt", _fpsTag + "  tex " + Resources.FindObjectsOfTypeAll<Texture2D>().Length
+                        + "  sprite " + Resources.FindObjectsOfTypeAll<Sprite>().Length
+                        + "  go " + UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None).Length + "\n");
+                    break;
                 case "fps":   // (10-20 루프 41) 이 화면의 프레임 세기 시작 — fpsend 까지
                     _fpsF = Time.frameCount; _fpsT = Time.realtimeSinceStartup;
                     break;
