@@ -1,0 +1,57 @@
+SnakeController.Cave.cs:84  float gw = Mathf.Clamp(w * 0.013f, 8f, 15f);          // 막대 굵기
+SnakeController.Cave.cs:85  float gap = Mathf.Clamp(h * 0.006f, 3f, 6f);          // 칸 사이
+SnakeController.Cave.cs:88  float x = Mathf.Clamp(w * 0.022f, 12f, 30f);
+SnakeController.Cave.cs:176  var big = new GUIStyle(_sBig) { fontSize = Px(Mathf.Clamp(h * 0.095f, 30f, 72f)) };
+SnakeController.Cave.cs:177  var sub = new GUIStyle(_sMid) { fontSize = Px(Mathf.Clamp(h * 0.040f, 15f, 30f)) };
+SnakeController.Ending.cs:128  float R = Mathf.Clamp(Mathf.Min(w, h) * 0.034f, 12f, 40f);
+SnakeController.Ending.cs:199  var st = new GUIStyle(_sMid) { alignment = TextAnchor.MiddleLeft, fontSize = Px(Mathf.Clamp(h * 0.034f, 14f, 26f)) };
+SnakeController.Friend.cs:156  if (_st.Body.Count > 0) look = Mathf.Clamp(CellPos(_st.Head).x - _frHome.x, -1f, 1f);
+SnakeController.Friend.cs:213  float lk = _st.Body.Count > 0 ? Mathf.Clamp(CellPos(_st.Head).x - pos.x, -1f, 1f) : 0f;
+SnakeController.Friend.cs:315  float want = Mathf.Clamp(-fv.x * 9f, -28f, 28f);
+SnakeController.Friend.cs:316  float wantF = Mathf.Clamp(fv.y * 5f, -20f, 20f);
+SnakeController.Guide.cs:297  fontSize = Px(Mathf.Clamp(pw * 0.075f, 11f, 22f)) };
+SnakeController.Guide.cs:369  fontSize = Px(Mathf.Clamp(pw * 0.062f, 11f, 17f)) };
+SnakeController.Guide.cs:387  float dot = Mathf.Clamp(pw * 0.022f, 4f, 9f), gap = dot * 1.9f;
+SnakeController.Guide.cs:409  fontSize = Px(Mathf.Clamp(pw * 0.09f, 16f, 28f)),
+SnakeController.Guide.cs:413  float bw = Mathf.Clamp(pw * 0.14f, 26f, 48f);
+SnakeController.Guide.cs:424  fontSize = Px(Mathf.Clamp(pw * 0.068f, 11f, 19f)) };
+SnakeController.Lobby.cs:251  float baseR = Mathf.Clamp(sh * 0.024f, 8f, 26f);
+SnakeController.Lobby.cs:268  float want = Mathf.Clamp(vx * 4f + vy * 1.5f * a.face, -30f, 30f);
+SnakeController.Lobby.cs:279  var ns = new GUIStyle(_sMid) { alignment = TextAnchor.MiddleLeft, fontSize = Px(Mathf.Clamp(h * 0.032f, 14f, 22f)) };
+SnakeController.Lobby.cs:283  float ph = Mathf.Clamp(h * 0.055f, 30f, 44f), pad = Mathf.Clamp(h * 0.026f, 14f, 30f);
+SnakeController.Pick.cs:102  fontSize = Px(Mathf.Clamp(h * 0.024f, 11f, 16f)),
+SnakeController.Pick.cs:105  float y = h - Mathf.Clamp(h * 0.075f, 34f, 56f);
+SnakeController.Sound.cs:158  for (int i = 0; i < n; i++) d[i] = Mathf.Clamp(f(i / (float)rate), -1f, 1f);
+SnakeController.UI.cs:108  float sz = Mathf.Clamp(64f * _uiScale, 48f, 96f), gap = sz * 0.34f;
+SnakeController.UI.cs:205  float bw2 = Mathf.Clamp(w * 0.20f, 130f, 240f);
+SnakeController.UI.cs:206  float bh2 = Mathf.Clamp(h * 0.070f, 36f, 54f);
+SnakeController.UI.cs:266  float ledW = tall ? Mathf.Clamp(w * 0.30f, 90f, 200f) : Mathf.Clamp(w * 0.074f, 62f, 150f);
+SnakeController.UI.cs:328  var numS = new GUIStyle(_sMid) { alignment = TextAnchor.MiddleCenter, fontSize = Px(Mathf.Clamp(ledH * 0.62f, 12f, 30f)) };
+SnakeController.UI.cs:329  var starS = new GUIStyle(_sSmall) { alignment = TextAnchor.MiddleCenter, fontSize = Px(Mathf.Clamp(ledW * 0.17f, 11f, 24f)) };
+SnakeController.UI.cs:422  float aw = Mathf.Clamp(Mathf.Min(w, h) * 0.075f, 34f, 58f);
+SnakeController.UI.cs:622  float pw2 = Mathf.Clamp(w * 0.32f, 260f, 420f);
+SnakeController.UI.cs:623  float ph2 = Mathf.Clamp(h * 0.30f, 190f, 280f);
+SnakeController.UI.cs:642  { alignment = TextAnchor.MiddleCenter, fontSize = Px(Mathf.Clamp(ph2 * 0.115f, 14f, 22f)) };
+SnakeController.UI.cs:697  float bh = Mathf.Clamp(h * 0.052f, 30f, 44f);
+SnakeController.UI.cs:703  float pad = Mathf.Clamp(h * 0.026f, 14f, 30f);
+SnakeController.UI.cs:718  var ms = new GUIStyle(_sMid) { fontSize = Px(Mathf.Clamp(bh * 0.40f, 13f, 19f)) };
+SnakeController.UI.cs:723  float sideR = pad + (sound ? bh : Mathf.Clamp(bh * 1.7f, 56f, 96f))
+SnakeController.UI.cs:724  + (help ? Mathf.Clamp(bh * 0.9f, 30f, 52f) + pad * 0.45f : 0f);
+SnakeController.UI.cs:745  float sw = sound ? bh : Mathf.Clamp(bh * 1.7f, 56f, 96f);
+SnakeController.UI.cs:763  float qw = Mathf.Clamp(bh * 0.9f, 30f, 52f);
+SnakeController.UI.cs:781  float iw = Mathf.Clamp(bh * 0.9f, 30f, 52f);
+SnakeController.UI.cs:816  fontSize = Px(Mathf.Clamp(r.height * 0.56f, 16f, 30f)),
+SnakeController.UI.cs:1301  float logoH = Mathf.Clamp(Mathf.Min(w, h) * 0.150f, 44f, 120f);
+SnakeController.UI.cs:1310  float rowH = Mathf.Clamp(h * 0.085f, 38f, 64f);
+SnakeController.UI.cs:1311  float colW = Mathf.Clamp(w * 0.30f, 200f, 380f);
+SnakeController.UI.cs:1312  float rx = w - Mathf.Clamp(w * 0.10f, 28f, 120f) - colW;
+SnakeController.UI.cs:1387  var ws = new GUIStyle(_sMid) { alignment = TextAnchor.MiddleRight, fontSize = Px(Mathf.Clamp(rowH * 0.36f, 12f, 18f)) };
+SnakeController.UI.cs:1402  fontSize = Px(Mathf.Clamp(Mathf.Min(w, h) * 0.085f, 24f, 64f)),
+SnakeController.UI.cs:1413  float bh = Mathf.Clamp(h * 0.085f, 38f, 64f);
+SnakeController.UI.cs:1414  float bw = Mathf.Clamp(w * 0.30f, 200f, 380f);
+SnakeController.UI.cs:1415  float bx = w - Mathf.Clamp(w * 0.10f, 28f, 120f) - bw;
+SnakeController.UI.cs:1440  { alignment = TextAnchor.MiddleRight, fontSize = Px(Mathf.Clamp(bh * 0.30f, 11f, 16f)) };
+SnakeController.UI.cs:1486  float s = Mathf.Clamp(h * 0.055f, 22f, 52f);          // 색 조각 한 변
+SnakeController.UI.cs:1511  var tS = new GUIStyle(_sBig) { fontSize = Px(Mathf.Clamp(s * 0.85f, 22f, 44f)) };
+SnakeController.UI.cs:1863  var ar = new GUIStyle(_sBig) { alignment = TextAnchor.MiddleCenter, fontSize = Px(Mathf.Clamp(d * 0.62f, 14f, 40f)) };
+SnakeController.Widgets.cs:117  fontSize = Px(Mathf.Clamp(r.height * 0.42f, 12f, 20f)),
