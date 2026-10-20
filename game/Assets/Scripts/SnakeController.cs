@@ -774,6 +774,12 @@ namespace SlimeEscape
         const float SlideCell = 0.55f;
         float SlideSpan => _slid <= 1 ? 0f : (_slid - 1) * SlideCell;
 
+        //  (10-20 루프 52) 도메인 리로드가 꺼져 있어 static 이 Play 사이에 남는다 — 사진 투어가 중간에 끊기면
+        //     다음 Play 가 PC 에서도 폰 단추로 떴다. Play 시작 때 한 번만 끈다
+        //     (Awake 는 안 된다 — 시범 판도 이 클래스라 투어 도중 생기면 꺼 버린다)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { TouchOverride = false; }
+
         void Awake()
         {
             //  🔴 시범은 여기서 아무것도 안 한다. SetupDemo 가 세운다 —
