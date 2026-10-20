@@ -142,6 +142,9 @@ namespace SlimeEscape.EditorTools
         static void Show(string key)
         {
             if (key != "fps" && key != "fpsend" && key != "wait") _fpsTag = key;
+            //  (10-21 루프 56) Play 시작 때 게임이 시험용 static 을 되돌린다(SnakeController.ResetStatics) —
+            //     Run() 에서 켠 「F1 숨김」이 꺼져 사진에 F1 이 찍혔다. 화면마다 다시 켠다
+            SnakeController.HideDevHint = true;
             string[] p = key.Split(':');
             int arg = p.Length > 1 && int.TryParse(p[1], out int a) ? a : -1;
             switch (p[0])

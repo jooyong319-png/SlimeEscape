@@ -330,7 +330,8 @@ namespace SlimeEscape
         {
             var e = Event.current;
             if (e.type == EventType.MouseDown && r.Contains(e.mousePosition)) _volDrag = true;
-            if (e.rawType == EventType.MouseUp) _volDrag = false;
+            //  (10-20 루프 56) 끄는 동안 매 프레임 PlayerPrefs.Save() 하던 것 → 손을 뗄 때 한 번. 웹에선 Save 가 브라우저 저장소 쓰기라 막대가 끊겼다
+            if (e.rawType == EventType.MouseUp) { if (_volDrag) PlayerPrefs.Save(); _volDrag = false; }
             if (_volDrag && (e.type == EventType.MouseDrag || e.type == EventType.MouseDown))
             {
                 v = Mathf.Clamp01((e.mousePosition.x - r.x) / Mathf.Max(1f, r.width));

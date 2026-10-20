@@ -659,7 +659,7 @@ namespace SlimeEscape
                 if (!Mathf.Approximately(nv, _volume))
                 {
                     _volume = nv;
-                    PlayerPrefs.SetFloat(VolKey, _volume); PlayerPrefs.Save();
+                    PlayerPrefs.SetFloat(VolKey, _volume);   // 저장(Save)은 손을 뗄 때 한 번 — VolumeBar
                 }
             }
 
@@ -1433,7 +1433,7 @@ namespace SlimeEscape
                 if (!Mathf.Approximately(nv2, _volume))
                 {
                     _volume = nv2;
-                    PlayerPrefs.SetFloat(VolKey, _volume); PlayerPrefs.Save();
+                    PlayerPrefs.SetFloat(VolKey, _volume);   // 저장(Save)은 손을 뗄 때 한 번 — VolumeBar
                 }
             }
             var vs = new GUIStyle(_sSmall)
