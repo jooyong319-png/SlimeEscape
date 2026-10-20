@@ -36,6 +36,15 @@ namespace SlimeEscape
                 //  세로 폰 튜토리얼은 폭이 아니라 **높이**를 줄여 둔다 (09-12) — 둘 다 본다.
                 if (_cam != null && (_cam.rect.width < 0.999f || _cam.rect.height < 0.999f))
                     _cam.rect = new Rect(0f, 0f, 1f, 1f);
+                //  (10-21 루프 60) 키보드만으로도 — 타이틀 엔터 = 이어하기(없으면 새로 하기) · 설정 Esc = 돌아가기
+                bool enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+                if (_title && !_askWipe && _startAt < 0f && enter) { StartShowBegin(HasSave ? 1 : 0); return; }
+                if (_settings && Input.GetKeyDown(KeyCode.Escape))
+                {
+                    if (_askReset) _askReset = false;
+                    else { _settings = false; if (_settingsFrom == 2) _menu = true; else if (_settingsFrom != 1) _title = true; }
+                    return;
+                }
                 Animate(Time.deltaTime);
                 return;
             }
@@ -104,6 +113,9 @@ namespace SlimeEscape
                 { _dev = !_dev; if (!_dev) _showPanel = false; }
                 //  🔴 판 고르기에서 **나가는 길**이 없었다. Esc 로 타이틀까지 돌아간다.
                 if (Input.GetKeyDown(KeyCode.Escape)) { _menu = false; _title = true; return; }
+                //  (10-21 루프 60) 엔터 = 다음에 할 판(슬라임이 서 있는 선반)으로
+                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+                { _menu = false; _allDone = false; Load(NextUncleared()); return; }
                 if (_dev && Input.GetKeyDown(KeyCode.N)) { _menu = false; _allDone = false; Load(_index + 1); return; }
                 if (_dev && Input.GetKeyDown(KeyCode.P)) { _menu = false; _allDone = false; Load(_index - 1); return; }
                 //  굴 넘기기 — 판 고르기는 굴 하나씩 보여준다 (09-12)
