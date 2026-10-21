@@ -127,28 +127,36 @@ namespace SlimeEscape
     public sealed class LostSet
     {
         /// 열쇠 -> 이기기까지 남은 걸음 수. 없으면 **여기서부턴 못 이긴다.**
-        Dictionary<string, int> _togo = new Dictionary<string, int>();
+        Dictionary<long, int> _togo = new Dictionary<long, int>();
         public bool Ready { get; private set; }
         public int States { get; private set; }
 
-        //  (10-21 루프 69) 열쇠마다 새로 만들던 것을 하나로 — 20만 상태 × 걸음 수만큼 쓰레기가 생겨 가끔 40~60ms 메모리 정리가 끼었다
-        static readonly StringBuilder _keySb = new StringBuilder(64);
-
-        public static string Key(SnakeEngine.State st)
+        //  (10-21 루프 77) 열쇠를 **글자 대신 64비트 숫자**로 (FNV-1a). 글자 열쇠가 메모리 대부분이었다 —
+        //     상태 20만 개끼리 숫자가 겹칠 확률은 약 10억분의 1. 같은 상태는 늘 같은 숫자다
+        const ulong FnvOff = 14695981039346656037UL, FnvPrime = 1099511628211UL;
+        static ulong Mix(ulong h, int v)
         {
-            var sb = _keySb; sb.Length = 0;
-            foreach (int c in st.Body) { sb.Append(c); sb.Append(','); }
+            unchecked
+            {
+                uint u = (uint)v;
+                h ^= u & 0xff; h *= FnvPrime; h ^= (u >> 8) & 0xff; h *= FnvPrime;
+                h ^= (u >> 16) & 0xff; h *= FnvPrime; h ^= u >> 24; h *= FnvPrime;
+                return h;
+            }
+        }
+
+        public static long Key(SnakeEngine.State st)
+        {
+            ulong h = FnvOff;
+            h = Mix(h, st.Body.Count);
+            foreach (int c in st.Body) h = Mix(h, c);
             // 🔴 상태를 이루는 걸 **하나도 빼면 안 된다.** 빼면 서로 다른 상태가 하나로 합쳐져서
             //    "이미 졌다"도 "다음 한 걸음"도 엉뚱한 답이 나온다.
             //    (08-30: Dm/Sc/Pm 을 빼먹고 있었다 — 홈이 둘인 판에서는 전부 틀린 값이었다)
-            sb.Append('|'); sb.Append(st.Fm);
-            sb.Append('|'); sb.Append(st.Pg);
-            sb.Append('|'); sb.Append(st.Dm);
-            sb.Append('|'); sb.Append(st.Sc);
-            sb.Append('|'); sb.Append(st.Pm);
+            h = Mix(h, st.Fm); h = Mix(h, st.Pg); h = Mix(h, st.Dm); h = Mix(h, st.Sc); h = Mix(h, st.Pm);
             //  🔴 슬라임 둘 — 다른 슬라임 자리도 상태다
-            if (st.Ob != null) { sb.Append('|'); foreach (int c in st.Ob) { sb.Append(c); sb.Append(','); } sb.Append(st.Opg); }
-            return sb.ToString();
+            if (st.Ob != null) { h = Mix(h, -1); h = Mix(h, st.Ob.Count); foreach (int c in st.Ob) h = Mix(h, c); h = Mix(h, st.Opg); }
+            return unchecked((long)h);
         }
 
         /// <summary>판이 너무 크면 포기하고 Ready=false로 둔다 (기록만 비게 된다).</summary>
@@ -159,7 +167,7 @@ namespace SlimeEscape
         {
             _L = L; _cap = cap;
             //  (루프 66) 표를 처음부터 넉넉히 — 커질 때마다 통째로 다시 짓느라 한 프레임에 40~60ms 걸렸다
-            _index = new Dictionary<string, int>(Mathf.Min(cap + 16, 1 << 18));
+            _index = new Dictionary<long, int>(Mathf.Min(cap + 16, 1 << 18));
             Id(SnakeEngine.StartState(L));
         }
 
@@ -175,11 +183,11 @@ namespace SlimeEscape
 
         readonly SnakeEngine.Level _L;
         readonly int _cap;
-        Dictionary<string, int> _index;
+        Dictionary<long, int> _index;
         List<SnakeEngine.State> _states = new List<SnakeEngine.State>();
         //  (10-21 루프 73) 상태마다 열쇠 글자를 한 번만 만들어 둔다 — 펼친 상태는 버리고(몸 목록이 무겁다) 열쇠만 남긴다,
         //     표를 만들 때 열쇠를 다시 만들지도 않는다. 결과는 같고 메모리 · 시간만 준다
-        List<string> _keys = new List<string>();
+        List<long> _keys = new List<long>();
         List<List<int>> _edges = new List<List<int>>();
         List<int> _win = new List<int>();
         int _phase, _i;
@@ -189,7 +197,7 @@ namespace SlimeEscape
 
         int Id(SnakeEngine.State st)
         {
-            string k = Key(st);
+            long k = Key(st);
             if (_index.TryGetValue(k, out int v)) return v;
             v = _states.Count; _index[k] = v; _states.Add(st); _keys.Add(k); _edges.Add(null);
             return v;
@@ -260,7 +268,7 @@ namespace SlimeEscape
                 _phase = 3; _i = 0;
                 return;
             }
-            if (_i == 0 && _togo.Count == 0) _togo = new Dictionary<string, int>(_states.Count);
+            if (_i == 0 && _togo.Count == 0) _togo = new Dictionary<long, int>(_states.Count);
             //  ④ 표에 옮긴다 (열쇠 글자를 만드는 게 무거워서 이것도 나눈다)
             for (; _i < _states.Count; _i++)
             {
