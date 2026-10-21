@@ -678,6 +678,10 @@ namespace SlimeEscape
         /// </summary>
         LostSet Lost()
         {
+            //  (10-21 루프 72) 판 자료의 상태 수가 50만을 넘으면 **시작도 안 한다** — 20만에서 반드시 포기하는데,
+            //     포기하기까지 200MB 를 썼다(웹은 늘어난 메모리를 안 돌려준다). 자료 값과 실제 값은 0.57~9배 차이라
+            //     넉넉히 50만으로 (0.4배여도 20만 넘음). 해당 549판 — 원래도 세 번째 힌트가 안 뜨던 판들이다
+            if (!_lostTried && Def != null && Def.states > 500000) { _lostTried = true; _lostSet = null; }
             if (!_lostTried) { _lostTried = true; _lostSet = new LostSet(_L); }
             return _lostSet;
         }
