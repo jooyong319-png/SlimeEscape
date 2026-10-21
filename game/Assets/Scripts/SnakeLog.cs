@@ -127,7 +127,7 @@ namespace SlimeEscape
     public sealed class LostSet
     {
         /// 열쇠 -> 이기기까지 남은 걸음 수. 없으면 **여기서부턴 못 이긴다.**
-        readonly Dictionary<string, int> _togo = new Dictionary<string, int>();
+        Dictionary<string, int> _togo = new Dictionary<string, int>();
         public bool Ready { get; private set; }
         public int States { get; private set; }
 
@@ -149,58 +149,127 @@ namespace SlimeEscape
         }
 
         /// <summary>판이 너무 크면 포기하고 Ready=false로 둔다 (기록만 비게 된다).</summary>
+        /// 🔴 (10-21 루프 66) **한 번에 다 하지 않는다.** 만들기만 하고, Work(ms) 를 프레임마다 불러 조금씩 펼친다.
+        ///    한 번에 하면 PC 에서도 0.8~3.1초 멈췄다(twin-865 3.1초 · 너무 커서 포기하는 판도 1.3~2.4초) —
+        ///    폰 웹이면 몇 배라 브라우저가 「응답 없음」을 띄울 수 있다. Done 이 되면 끝(Ready 는 성공 여부).
         public LostSet(SnakeEngine.Level L, int cap = 200000)
         {
-            var index = new Dictionary<string, int>();
-            var states = new List<SnakeEngine.State>();
-            var edges = new List<List<int>>();
-            var win = new List<int>();
-
-            int Id(SnakeEngine.State st)
-            {
-                string k = Key(st);
-                if (index.TryGetValue(k, out int v)) return v;
-                v = states.Count; index[k] = v; states.Add(st); edges.Add(null);
-                return v;
-            }
-
+            _L = L; _cap = cap;
+            //  (루프 66) 표를 처음부터 넉넉히 — 커질 때마다 통째로 다시 짓느라 한 프레임에 40~60ms 걸렸다
+            _index = new Dictionary<string, int>(Mathf.Min(cap + 16, 1 << 18));
             Id(SnakeEngine.StartState(L));
-            for (int i = 0; i < states.Count; i++)
+        }
+
+        /// 한꺼번에 끝까지 (도구 · 시험용)
+        public static LostSet Build(SnakeEngine.Level L, int cap = 200000)
+        {
+            var s = new LostSet(L, cap);
+            while (!s.Done) s.Work(1e9f);
+            return s;
+        }
+
+        public bool Done { get; private set; }
+
+        readonly SnakeEngine.Level _L;
+        readonly int _cap;
+        Dictionary<string, int> _index;
+        List<SnakeEngine.State> _states = new List<SnakeEngine.State>();
+        List<List<int>> _edges = new List<List<int>>();
+        List<int> _win = new List<int>();
+        int _phase, _i;
+        int[] _dist;
+        List<int>[] _rev;
+        Queue<int> _q;
+
+        int Id(SnakeEngine.State st)
+        {
+            string k = Key(st);
+            if (_index.TryGetValue(k, out int v)) return v;
+            v = _states.Count; _index[k] = v; _states.Add(st); _edges.Add(null);
+            return v;
+        }
+
+        /// 길어야 ms 밀리초만큼 이어서 펼친다. 끝나면 Done
+        public void Work(float ms)
+        {
+            if (Done) return;
+            float until = Time.realtimeSinceStartup + ms / 1000f;
+            if (_phase == 0)
             {
-                if (states.Count > cap) return;            // Ready = false
-                var st = states[i];
-                var outs = new List<int>();
-                edges[i] = outs;
-                if (SnakeEngine.IsWin(L, st)) { win.Add(i); continue; }
-                int acts = L.SwapKey ? 6 : L.Pads.Count > 0 ? 5 : 4;
-                for (int d = 0; d < acts; d++)
-                    if (SnakeEngine.Step(L, st, (SnakeEngine.Dir)d, out var ns)) outs.Add(Id(ns));
+                //  ① 앞으로 펼친다 — 모든 상태와 갈 수 있는 곳
+                for (; _i < _states.Count; _i++)
+                {
+                    if (_states.Count > _cap) { Finish(); return; }        // Ready = false
+                    if ((_i & 255) == 0 && Time.realtimeSinceStartup > until) return;
+                    var st = _states[_i];
+                    var outs = new List<int>();
+                    _edges[_i] = outs;
+                    if (SnakeEngine.IsWin(_L, st)) { _win.Add(_i); continue; }
+                    int acts = _L.SwapKey ? 6 : _L.Pads.Count > 0 ? 5 : 4;
+                    for (int d = 0; d < acts; d++)
+                        if (SnakeEngine.Step(_L, st, (SnakeEngine.Dir)d, out var ns)) outs.Add(Id(ns));
+                }
+                if (_win.Count == 0) { Finish(); return; }
+                _phase = 1;
+                return;
             }
-            if (win.Count == 0) return;
-
-            var rev = new List<int>[states.Count];
-            for (int i = 0; i < states.Count; i++) rev[i] = new List<int>();
-            for (int i = 0; i < states.Count; i++)
-                foreach (int j in edges[i]) rev[j].Add(i);
-
-            // 🔴 이긴 자리에서 **거꾸로** 퍼뜨리며 "몇 걸음 남았나"를 적는다.
-            //    이 한 번의 계산으로 "이미 졌나"와 "다음 한 걸음"이 둘 다 나온다.
-            var togo = new int[states.Count];
-            for (int i = 0; i < states.Count; i++) togo[i] = int.MaxValue;
-            var q = new Queue<int>();
-            foreach (int i in win) { togo[i] = 0; q.Enqueue(i); }
-            while (q.Count > 0)
+            if (_phase == 1)
             {
-                int cur = q.Dequeue();
-                foreach (int p in rev[cur])
-                    if (togo[p] == int.MaxValue) { togo[p] = togo[cur] + 1; q.Enqueue(p); }
+                //  ② 거꾸로 가는 길을 만든다 (나눠서)
+                int n = _states.Count;
+                if (_rev == null)
+                {
+                    _rev = new List<int>[n];
+                    _dist = new int[n];
+                    for (int k = 0; k < n; k++) _dist[k] = int.MaxValue;
+                    _i = 0;
+                }
+                for (; _i < n; _i++)
+                {
+                    if ((_i & 1023) == 0 && Time.realtimeSinceStartup > until) return;
+                    foreach (int j in _edges[_i]) (_rev[j] ??= new List<int>()).Add(_i);
+                }
+                _edges = null; _index = null;         // 이제 안 쓴다 — 큰 판에서 메모리를 먼저 돌려준다
+                _q = new Queue<int>();
+                foreach (int w in _win) { _dist[w] = 0; _q.Enqueue(w); }
+                _phase = 2;
+                return;
             }
-
-            for (int i = 0; i < states.Count; i++)
-                if (togo[i] != int.MaxValue) _togo[Key(states[i])] = togo[i];
-
-            States = states.Count;
+            if (_phase == 2)
+            {
+                //  ③ 🔴 이긴 자리에서 **거꾸로** 퍼뜨리며 "몇 걸음 남았나"를 적는다.
+                //     이 한 번의 계산으로 "이미 졌나"와 "다음 한 걸음"이 둘 다 나온다.
+                int c = 0;
+                while (_q.Count > 0)
+                {
+                    if ((++c & 1023) == 0 && Time.realtimeSinceStartup > until) return;
+                    int cur = _q.Dequeue();
+                    var rv = _rev[cur];
+                    if (rv == null) continue;
+                    foreach (int p in rv)
+                        if (_dist[p] == int.MaxValue) { _dist[p] = _dist[cur] + 1; _q.Enqueue(p); }
+                }
+                _rev = null; _q = null;
+                _phase = 3; _i = 0;
+                return;
+            }
+            if (_i == 0 && _togo.Count == 0) _togo = new Dictionary<string, int>(_states.Count);
+            //  ④ 표에 옮긴다 (열쇠 글자를 만드는 게 무거워서 이것도 나눈다)
+            for (; _i < _states.Count; _i++)
+            {
+                if ((_i & 255) == 0 && Time.realtimeSinceStartup > until) return;
+                if (_dist[_i] != int.MaxValue) _togo[Key(_states[_i])] = _dist[_i];
+            }
+            States = _states.Count;
             Ready = true;
+            Finish();
+        }
+
+        void Finish()
+        {
+            Done = true;
+            //  Clear 하지 않고 놓는다 — 20만 개짜리 표를 지우는 것도 한 프레임을 잡아먹었다
+            _index = null; _edges = null; _states = null; _win = null; _dist = null; _rev = null; _q = null;
         }
 
         /// 여기서부턴 무슨 짓을 해도 못 이긴다

@@ -59,6 +59,8 @@ namespace SlimeEscape
                 AimCamera(false);
                 return;
             }
+            //  (10-21 루프 66) 「이미 진 자리」 계산은 프레임마다 조금씩 — 한 번에 하면 몇 초 멈췄다 (LostSet.Work)
+            if (_lostSet != null && !_lostSet.Done) _lostSet.Work(6f);
             // 🔴 이미 진 상태에서 보낸 시간을 잰다. 화면엔 아무 표시도 안 한다.
             if (_run != null && !_won && _lostSet != null && _lostSet.Ready && _lostSet.IsLost(_st))
                 _run.lostSeconds += Time.deltaTime;
