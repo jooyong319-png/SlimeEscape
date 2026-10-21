@@ -173,6 +173,18 @@ namespace SlimeEscape.EditorTools
                 case "replay":
                     typeof(SnakeController).GetMethod("StartReplay", Bf).Invoke(_c, null);
                     break;
+                case "hint2":   // (10-21 루프 70) 힌트 둘을 쓰고 오래 막힌 상태 — 세 번째 힌트 계산(LostSet)이 돌기 시작한다
+                    Set("_hint", 2); Set("_levelAt", Time.time - 200f);
+                    break;
+                case "loststate":   // 그 계산이 어디까지 왔나 → lost.txt 에 덧붙임
+                    {
+                        var lsObj = F("_lostSet").GetValue(_c);
+                        string line = lsObj == null ? "null" :
+                            "done=" + lsObj.GetType().GetProperty("Done").GetValue(lsObj) + " ready=" + lsObj.GetType().GetProperty("Ready").GetValue(lsObj)
+                            + " states=" + lsObj.GetType().GetProperty("States").GetValue(lsObj);
+                        System.IO.File.AppendAllText(_dir + "lost.txt", Time.time.ToString("0.0") + "s " + line + "\n");
+                    }
+                    break;
                 case "loadtime":   // (10-21 루프 67) 판 여는 시간(ms) — 여러 판을 열어 보고 load.txt 로
                     {
                         var lm = typeof(SnakeController).GetMethod("Load", Bf);
