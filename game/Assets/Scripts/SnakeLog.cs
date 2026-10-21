@@ -177,6 +177,9 @@ namespace SlimeEscape
         readonly int _cap;
         Dictionary<string, int> _index;
         List<SnakeEngine.State> _states = new List<SnakeEngine.State>();
+        //  (10-21 루프 73) 상태마다 열쇠 글자를 한 번만 만들어 둔다 — 펼친 상태는 버리고(몸 목록이 무겁다) 열쇠만 남긴다,
+        //     표를 만들 때 열쇠를 다시 만들지도 않는다. 결과는 같고 메모리 · 시간만 준다
+        List<string> _keys = new List<string>();
         List<List<int>> _edges = new List<List<int>>();
         List<int> _win = new List<int>();
         int _phase, _i;
@@ -188,7 +191,7 @@ namespace SlimeEscape
         {
             string k = Key(st);
             if (_index.TryGetValue(k, out int v)) return v;
-            v = _states.Count; _index[k] = v; _states.Add(st); _edges.Add(null);
+            v = _states.Count; _index[k] = v; _states.Add(st); _keys.Add(k); _edges.Add(null);
             return v;
         }
 
@@ -205,6 +208,7 @@ namespace SlimeEscape
                     if (_states.Count > _cap) { Finish(); return; }        // Ready = false
                     if ((_i & 255) == 0 && Time.realtimeSinceStartup > until) return;
                     var st = _states[_i];
+                    _states[_i] = null;                     // 펼쳤으니 버린다 (열쇠는 _keys 에)
                     var outs = new List<int>();
                     _edges[_i] = outs;
                     if (SnakeEngine.IsWin(_L, st)) { _win.Add(_i); continue; }
@@ -261,7 +265,7 @@ namespace SlimeEscape
             for (; _i < _states.Count; _i++)
             {
                 if ((_i & 255) == 0 && Time.realtimeSinceStartup > until) return;
-                if (_dist[_i] != int.MaxValue) _togo[Key(_states[_i])] = _dist[_i];
+                if (_dist[_i] != int.MaxValue) _togo[_keys[_i]] = _dist[_i];
             }
             States = _states.Count;
             Ready = true;
@@ -272,7 +276,7 @@ namespace SlimeEscape
         {
             Done = true;
             //  Clear 하지 않고 놓는다 — 20만 개짜리 표를 지우는 것도 한 프레임을 잡아먹었다
-            _index = null; _edges = null; _states = null; _win = null; _dist = null; _rev = null; _q = null;
+            _index = null; _edges = null; _states = null; _keys = null; _win = null; _dist = null; _rev = null; _q = null;
         }
 
         /// 여기서부턴 무슨 짓을 해도 못 이긴다
