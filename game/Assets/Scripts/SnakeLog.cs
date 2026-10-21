@@ -131,9 +131,12 @@ namespace SlimeEscape
         public bool Ready { get; private set; }
         public int States { get; private set; }
 
+        //  (10-21 루프 69) 열쇠마다 새로 만들던 것을 하나로 — 20만 상태 × 걸음 수만큼 쓰레기가 생겨 가끔 40~60ms 메모리 정리가 끼었다
+        static readonly StringBuilder _keySb = new StringBuilder(64);
+
         public static string Key(SnakeEngine.State st)
         {
-            var sb = new StringBuilder();
+            var sb = _keySb; sb.Length = 0;
             foreach (int c in st.Body) { sb.Append(c); sb.Append(','); }
             // 🔴 상태를 이루는 걸 **하나도 빼면 안 된다.** 빼면 서로 다른 상태가 하나로 합쳐져서
             //    "이미 졌다"도 "다음 한 걸음"도 엉뚱한 답이 나온다.
