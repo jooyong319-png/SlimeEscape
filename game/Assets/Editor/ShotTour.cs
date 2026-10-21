@@ -176,6 +176,12 @@ namespace SlimeEscape.EditorTools
                 case "hint2":   // (10-21 루프 70) 힌트 둘을 쓰고 오래 막힌 상태 — 세 번째 힌트 계산(LostSet)이 돌기 시작한다
                     Set("_hint", 2); Set("_levelAt", Time.time - 200f);
                     break;
+                case "hint2only":   // (10-22 루프 80) 힌트 둘을 썼지만 아직 오래 막히지는 않음 — 미리 계산이 도는지 보기
+                    Set("_hint", 2);
+                    break;
+                case "longstuck":   // 그 뒤 오래 막힘
+                    Set("_levelAt", Time.time - 200f);
+                    break;
                 case "loststate":   // 그 계산이 어디까지 왔나 → lost.txt 에 덧붙임
                     {
                         var lsObj = F("_lostSet").GetValue(_c);
