@@ -214,7 +214,8 @@ namespace SlimeEscape
                 for (; _i < _states.Count; _i++)
                 {
                     if (_states.Count > _cap) { Finish(); return; }        // Ready = false
-                    if ((_i & 255) == 0 && Time.realtimeSinceStartup > until) return;
+                    //  (10-22 루프 86) 256개마다 재던 것 → 16개마다. 슬라임 둘 판은 상태 하나가 무거워 256개면 40~60ms 를 넘겼다
+                    if ((_i & 15) == 0 && Time.realtimeSinceStartup > until) return;
                     var st = _states[_i];
                     _states[_i] = null;                     // 펼쳤으니 버린다 (열쇠는 _keys 에)
                     var outs = new List<int>();
