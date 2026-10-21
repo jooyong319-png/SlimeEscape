@@ -173,6 +173,26 @@ namespace SlimeEscape.EditorTools
                 case "replay":
                     typeof(SnakeController).GetMethod("StartReplay", Bf).Invoke(_c, null);
                     break;
+                case "loadtime":   // (10-21 루프 67) 판 여는 시간(ms) — 여러 판을 열어 보고 load.txt 로
+                    {
+                        var lm = typeof(SnakeController).GetMethod("Load", Bf);
+                        var lset = F("_set").GetValue(_c);
+                        var arr = (System.Array)lset.GetType().GetField("levels").GetValue(lset);
+                        var lsb = new System.Text.StringBuilder();
+                        float worstMs = 0f; string worstId = "";
+                        for (int li = 0; li < arr.Length; li += 37)
+                        {
+                            float t0 = Time.realtimeSinceStartup;
+                            lm.Invoke(_c, new object[] { li });
+                            float ms = (Time.realtimeSinceStartup - t0) * 1000f;
+                            string id = (string)arr.GetValue(li).GetType().GetField("id").GetValue(arr.GetValue(li));
+                            if (ms > worstMs) { worstMs = ms; worstId = id; }
+                            if (ms > 30f) lsb.AppendLine(id + " " + ms.ToString("0") + "ms");
+                        }
+                        lsb.AppendLine("worst " + worstId + " " + worstMs.ToString("0") + "ms");
+                        System.IO.File.WriteAllText(_dir + "load.txt", lsb.ToString());
+                    }
+                    break;
                 case "sfxcheck":   // (10-21 루프 63) 효과음마다 최고값 · 잘린 비율 · 평균 크기(RMS) → sfx.txt
                     {
                         var clips = F("_sfx").GetValue(_c) as AudioClip[];
