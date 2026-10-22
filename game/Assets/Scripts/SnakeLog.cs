@@ -35,6 +35,11 @@ namespace SlimeEscape
         }
 
         static readonly List<Run> _runs = new List<Run>();
+
+        //  (10-22 루프 89) 사진 도구가 넣은 시험용 가짜 판(fake-)이 투어가 끊겨 남으면, 다음 플레이 때 진짜 기록 파일에 써질 수 있다 —
+        //     Play 시작마다 지운다 (도메인 리로드가 꺼져 static 이 남는다)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void DropFakeRuns() => _runs.RemoveAll(r => r.level != null && r.level.StartsWith("fake-"));
         //  (10-20 루프 53) 웹에서 브라우저에 **이미 남긴** 판 수. _runs 를 안 비우므로 이걸 안 세면
         //     Flush 마다 앞 판까지 다시 덧붙여 10판이면 55줄이 쌓였다
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -49,13 +54,20 @@ namespace SlimeEscape
         }
 
         /// 사람이 보고 옮겨적을 수 있는 표. 🔴 WebGL은 파일을 못 쓰므로 이게 유일한 통로다.
-        public static string Table()
+        /// (10-22 루프 89) maxRows 를 넘으면 **최근 판만** — 앞에서부터 쓰면 칸을 넘친 최근 판이 잘렸다
+        public static string Table(int maxRows = int.MaxValue)
         {
             var sb = new StringBuilder();
             sb.AppendLine("판      깸   걸린초  걸음/최단  막힘  되돌림  다시");
-            foreach (var r in _runs)
+            //  넘치면 「생략」 줄이 한 칸을 쓰므로 판은 maxRows-1 개만
+            int skip = _runs.Count > maxRows ? _runs.Count - Mathf.Max(1, maxRows - 1) : 0;
+            if (skip > 0) sb.AppendLine($"(앞 {skip}판 생략)");
+            for (int ri = skip; ri < _runs.Count; ri++)
+            {
+                var r = _runs[ri];
                 sb.AppendLine($"{r.level,-6} {(r.cleared ? "O" : "X"),-3} {r.seconds,7:0.0}  " +
                               $"{r.moves,4}/{r.best,-4} {r.blocked,4} {r.undo,6} {r.restart,5}");
+            }
             return sb.ToString();
         }
 

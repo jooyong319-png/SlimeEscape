@@ -89,7 +89,16 @@ namespace SlimeEscape.EditorTools
                     _steps.Add((prefix + "-" + s + "-" + _steps.Count.ToString("00") + "-" + k.Replace(':', '_'), () => Show(k), wait));
                 }
             }
-            _steps.Add((null, () => { SnakeController.TouchOverride = false; Show("title"); SetSize("960x600"); }, 0.2f));
+            _steps.Add((null, () => {
+                SnakeController.TouchOverride = false;
+                if (_fakeRuns > 0)
+                {
+                    var runs = (System.Collections.Generic.List<SnakeLog.Run>)typeof(SnakeLog)
+                        .GetField("_runs", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+                    runs.RemoveAll(r => r.level != null && r.level.StartsWith("fake-"));
+                    _fakeRuns = 0;
+                }
+                Show("title"); SetSize("960x600"); }, 0.2f));
             _at = 0; _pending = null; _c = null;
             SnakeController.HideDevHint = true;          // 찍는 동안 「F1」 을 숨긴다 — 끝나면 되돌린다
             _next = EditorApplication.timeSinceStartup + 0.8;
@@ -138,6 +147,7 @@ namespace SlimeEscape.EditorTools
         }
 
         static int _fpsF; static float _fpsT; static string _fpsTag = "";
+        static int _fakeRuns;
 
         static void Show(string key)
         {
@@ -175,6 +185,15 @@ namespace SlimeEscape.EditorTools
                     break;
                 case "hint2":   // (10-21 루프 70) 힌트 둘을 쓰고 오래 막힌 상태 — 세 번째 힌트 계산(LostSet)이 돌기 시작한다
                     Set("_hint", 2); Set("_levelAt", Time.time - 200f);
+                    break;
+                case "fakeruns":   // (10-22 루프 89) 기록 표 시험 — 메모리에만 가짜 판 N개 (파일엔 안 씀). 투어 끝에 지운다
+                    {
+                        var runs = (System.Collections.Generic.List<SnakeLog.Run>)typeof(SnakeLog)
+                            .GetField("_runs", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+                        _fakeRuns = arg;
+                        for (int fi = 0; fi < arg; fi++)
+                            runs.Add(new SnakeLog.Run { level = "fake-" + (fi + 1), best = 10, seconds = 30 + fi, moves = 12, cleared = true });
+                    }
                     break;
                 case "friends":   // (10-22 루프 88) 로비 친구 수를 정해 보기 — friends:60
                     SnakeController.LobbyFriendsDebug = arg;

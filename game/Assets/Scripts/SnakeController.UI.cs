@@ -1655,8 +1655,11 @@ namespace SlimeEscape
                     fontSize = Mathf.Clamp(Mathf.RoundToInt(bw / 36f), 9, 15),
                 };
                 tbl.normal.textColor = new Color(1f, 1f, 1f, 0.78f);
+                //  (10-22 루프 89) 칸에 드는 줄 수만큼 — 넘치면 최근 판만 (머리글 한 줄 빼고)
+                float lineH = Mathf.Max(1f, tbl.lineHeight);
+                int fitRows = Mathf.Max(1, Mathf.FloorToInt((box.height - 44f) / lineH) - 1);
                 GUI.Label(new Rect(box.x + 12, box.y + 8, box.width - 24, box.height - 44),
-                          SnakeLog.Table(), tbl);
+                          SnakeLog.Table(fitRows), tbl);
                 GUI.Label(new Rect(box.x + 12, box.yMax - 32, box.width - 24, 24),
                           SnakeLog.Summary(), tbl);
                 GUI.Label(new Rect(0, h - 56, w, 22),
