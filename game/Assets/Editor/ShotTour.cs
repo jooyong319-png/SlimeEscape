@@ -176,6 +176,9 @@ namespace SlimeEscape.EditorTools
                 case "hint2":   // (10-21 루프 70) 힌트 둘을 쓰고 오래 막힌 상태 — 세 번째 힌트 계산(LostSet)이 돌기 시작한다
                     Set("_hint", 2); Set("_levelAt", Time.time - 200f);
                     break;
+                case "friends":   // (10-22 루프 88) 로비 친구 수를 정해 보기 — friends:60
+                    SnakeController.LobbyFriendsDebug = arg;
+                    break;
                 case "hint2only":   // (10-22 루프 80) 힌트 둘을 썼지만 아직 오래 막히지는 않음 — 미리 계산이 도는지 보기
                     Set("_hint", 2);
                     break;
