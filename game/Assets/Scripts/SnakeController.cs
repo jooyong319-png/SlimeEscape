@@ -587,10 +587,16 @@ namespace SlimeEscape
         bool Unlocked(int i)
         {
             if (_dev || i == 0) return true;
-            int done = 0;
-            for (int k = 0; k < _set.levels.Length; k++) if (Cleared(_set.levels[k].id)) done++;
-            return i <= done + 3;
+            //  (10-22 루프 96) 부를 때마다 판 1,773개를 다 셌다 — 판 고르기는 선반마다 매 프레임 불러 프레임당 1만 7천 번. 한 프레임에 한 번만 센다
+            if (_doneAtFrame != Time.frameCount)
+            {
+                _doneAtFrame = Time.frameCount;
+                _doneCount = 0;
+                for (int k = 0; k < _set.levels.Length; k++) if (Cleared(_set.levels[k].id)) _doneCount++;
+            }
+            return i <= _doneCount + 3;
         }
+        int _doneAtFrame = -1, _doneCount;
 
         int _steps;      // 지금 시도의 걸음 수. 되돌리면 같이 줄어든다
 
