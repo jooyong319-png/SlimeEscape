@@ -1894,10 +1894,13 @@ namespace SlimeEscape
                     }
                 }
 
+                //  (10-23 루프 106) 키보드 교체 판(50판)에 Tab 안내가 없었다 — 폰엔 「바꾸기」 단추가 있는데 PC 는 알 길이 없었다
                 if (!Touchy)
                     GUI.Label(new Rect(0, h - 34, w, 22),
                         _L.Pads.Count > 0
                           ? "← ↑ ↓ →      Space  몸 놓기      Z  되돌리기      R  처음부터"
+                          : _L.Twin && _L.SwapKey
+                          ? "← ↑ ↓ →      Tab  바꾸기      Z  되돌리기      R  처음부터"
                           : "← ↑ ↓ →      Z  되돌리기      R  처음부터", _sSmall);
 
                 // ⛔ 판 아래 안내 문장(Coach)은 일반 판에서 뺐다 (09-12 사장님: "튜토일 때만").
