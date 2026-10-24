@@ -114,6 +114,8 @@ git clone https://github.com/jooyong319-png/SlimeEscape.git
 | [[design-lineage]] | 🔴 **왜 이 모양이 됐는지.** rev.1~12-a · 버린 것과 이유 |
 | [[todo]] | 🔴 **남은 일 + 이미 밟은 덫 45개** |
 | [[playtests]] | 사람이 해보고 한 말. 맨 아래가 최신 |
+| [[loop-polish]] | 다듬기 루프 1~106회 (10-18~10-23) · 🔴 맨 위에 **사장님 결정 대기 목록** |
+| [[curation]] | 🔴 **판 선별** — 1,773판에서 남길 판 고르기 (작업 폴더는 저장소 밖 `analysis/slime-curation`) · 10-25 Claude 인수 · 30분 루프 |
 | [[unified-wiki-inbox]] | 🔴 **통합 위키로 올릴 것 대기함.** 이름을 빼도 성립하는 지식은 여기로 |
 
 ⚠️ **통합 위키는 이 저장소 밖에 있다** — git 이 안 옮겨 준다. 둘로 갈려 있다:
