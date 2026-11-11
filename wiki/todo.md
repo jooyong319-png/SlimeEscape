@@ -1,5 +1,8 @@
 # todo — 남은 작업
 
+> 🔴 **2026-11-11** — 이 페이지의 「40판 · 굴 여섯」은 09-08 기준. 지금 급한 순서는 [[curation]] 마감 → 굴 구성 확정 → 이름 · 번호 · 설명 장 · 엔딩 → 웹 빌드. 미뤄 둔 사장님 결정은 [[loop-polish]] 머리에 모여 있다.
+
+
 > **2026-09-08 기준.** rev.12-a (얼음·금 간 바닥 · 굴 여섯 · 40판) 반영.
 > 기준 문서는 `docs/project-brief.md` · 왜 이렇게 됐는지는 [[design-lineage]]
 > 지금 상태 한눈에 보려면 [[index]]
@@ -506,3 +509,5 @@ python tools/subset-font.py "C:/Make_Game/SpaceGame/game/Assets/_Project/Resourc
     → `solve()` 에서 `isWin(L, ns, false)` 인 자리는 **더 안 뻗는다.**
     ⚠️ 게임 쪽 `LostSet` 은 원래부터 옳았다(`IsWin` 에서 멈춘다) — **두 곳이 따로 짜여 있어
       한쪽만 틀렸다.** 같은 규칙을 두 군데서 재고 있으면 **둘 다** 봐야 한다.
+- [~] 121 (Claude): switch-964 판단 보류.
+- [ ] 122 (Claude): switch-975 (G089).

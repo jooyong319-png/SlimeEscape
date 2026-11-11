@@ -15,7 +15,7 @@ git clone https://github.com/jooyong319-png/SlimeEscape.git
 메뉴 **`SlimeEscape › 씬 다시 만들기`** 를 한 번 누른다 (`ProjectBootstrap.cs` 가 코드로 만든다).
 
 ```bash
-node tools/verify.js       # 판 40개가 성한지 (유니티 없이 도는 검사)
+node tools/verify.js       # 판 자료(levels.json)가 성한지 (유니티 없이 도는 검사)
 python tools/braces.py     # C# 괄호·끊긴 문자열 검사
 ```
 
