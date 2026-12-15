@@ -18,6 +18,7 @@ namespace SlimeEscape
         readonly List<SpriteRenderer> _segInk = new List<SpriteRenderer>();
         readonly List<SpriteRenderer> _linkInk = new List<SpriteRenderer>();
         readonly List<SpriteRenderer> _twinInk = new List<SpriteRenderer>();
+        readonly List<SpriteRenderer> _twinLinkInk = new List<SpriteRenderer>();
 
         //  🔴 (10-10 사장님: "얇은거 ㄱㄱ") 장애물 · 물건도 같은 얇은 테두리. 홈은 빼다 — 비어 있는 자리로 읽혀야 한다.
         //     그리는 곳이 여러 파일에 흩어져 있어서 **이름표**로 고른다. 매 프레임 바깥 모양을 베끼니
@@ -140,6 +141,7 @@ namespace SlimeEscape
             CopyInk(_segs, _segInk, "SegInk");
             CopyInk(_links, _linkInk, "LinkInk");
             CopyInk(_twinSegs, _twinInk, "TwinInk");
+            CopyInk(_twinLinks, _twinLinkInk, "TwinLinkInk");
             TickObjInk();
         }
 

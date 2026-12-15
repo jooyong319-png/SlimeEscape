@@ -3,6 +3,7 @@
   "levels": [
     {
       "id": "1-0",
+      "previousId": "1-0",
       "chapter": 1,
       "sourceId": "1-0",
       "tutorial": true,
@@ -27,6 +28,7 @@
     },
     {
       "id": "1-1",
+      "previousId": "1-1",
       "chapter": 1,
       "sourceId": "1-1",
       "clear": "all",
@@ -49,6 +51,7 @@
     },
     {
       "id": "1-2",
+      "previousId": "1-2",
       "chapter": 1,
       "sourceId": "1-2",
       "clear": "all",
@@ -71,6 +74,7 @@
     },
     {
       "id": "1-3",
+      "previousId": "1-3",
       "chapter": 1,
       "sourceId": "plain-108",
       "clear": "all",
@@ -97,6 +101,7 @@
     },
     {
       "id": "1-4",
+      "previousId": "1-4",
       "chapter": 1,
       "sourceId": "1-3",
       "clear": "all",
@@ -120,6 +125,7 @@
     },
     {
       "id": "1-5",
+      "previousId": "1-5",
       "chapter": 1,
       "sourceId": "plain-102",
       "clear": "all",
@@ -144,6 +150,7 @@
     },
     {
       "id": "1-6",
+      "previousId": "1-6",
       "chapter": 1,
       "sourceId": "plain-107",
       "clear": "all",
@@ -169,6 +176,7 @@
     },
     {
       "id": "1-7",
+      "previousId": "1-7",
       "chapter": 2,
       "sourceId": "box-stair",
       "clear": "all",
@@ -191,6 +199,7 @@
     },
     {
       "id": "1-8",
+      "previousId": "1-8",
       "chapter": 2,
       "sourceId": "box-ledge",
       "clear": "all",
@@ -216,6 +225,7 @@
     },
     {
       "id": "1-9",
+      "previousId": "1-9",
       "chapter": 2,
       "sourceId": "box-141",
       "clear": "all",
@@ -237,6 +247,7 @@
     },
     {
       "id": "1-10",
+      "previousId": "1-10",
       "chapter": 2,
       "sourceId": "box-139",
       "clear": "all",
@@ -257,6 +268,7 @@
     },
     {
       "id": "1-11",
+      "previousId": "1-11",
       "chapter": 2,
       "sourceId": "box-144",
       "clear": "all",
@@ -282,6 +294,7 @@
     },
     {
       "id": "1-12",
+      "previousId": "1-12",
       "chapter": 2,
       "sourceId": "box-495",
       "clear": "all",
@@ -303,6 +316,7 @@
     },
     {
       "id": "1-13",
+      "previousId": "1-13",
       "chapter": 3,
       "sourceId": "ice-173",
       "clear": "all",
@@ -325,6 +339,7 @@
     },
     {
       "id": "1-14",
+      "previousId": "1-14",
       "chapter": 3,
       "sourceId": "ice-174",
       "clear": "all",
@@ -346,6 +361,7 @@
     },
     {
       "id": "1-15",
+      "previousId": "1-15",
       "chapter": 3,
       "sourceId": "ice-440",
       "clear": "all",
@@ -372,6 +388,7 @@
     },
     {
       "id": "1-16",
+      "previousId": "1-16",
       "chapter": 3,
       "sourceId": "ice-460",
       "clear": "all",
@@ -393,6 +410,7 @@
     },
     {
       "id": "1-17",
+      "previousId": "1-17",
       "chapter": 3,
       "sourceId": "ice-181",
       "clear": "all",
@@ -415,6 +433,7 @@
     },
     {
       "id": "1-18",
+      "previousId": "1-18",
       "chapter": 3,
       "sourceId": "ice-182",
       "clear": "all",
@@ -439,6 +458,7 @@
     },
     {
       "id": "1-19",
+      "previousId": "1-19",
       "chapter": 3,
       "sourceId": "ice-current",
       "clear": "all",
@@ -464,6 +484,7 @@
     },
     {
       "id": "1-20",
+      "previousId": "1-20",
       "chapter": 4,
       "sourceId": "box+ice-462",
       "clear": "all",
@@ -488,6 +509,7 @@
     },
     {
       "id": "1-21",
+      "previousId": "1-21",
       "chapter": 4,
       "sourceId": "box+ice-195",
       "clear": "all",
@@ -512,6 +534,7 @@
     },
     {
       "id": "1-22",
+      "previousId": "1-22",
       "chapter": 4,
       "sourceId": "box+ice-197",
       "clear": "all",
@@ -535,6 +558,7 @@
     },
     {
       "id": "1-23",
+      "previousId": "1-23",
       "chapter": 4,
       "sourceId": "box+ice-202",
       "clear": "all",
@@ -561,6 +585,29 @@
     {
       "id": "1-24",
       "chapter": 4,
+      "sourceId": "box+ice-687",
+      "clear": "all",
+      "grid": [
+        "###############",
+        "#######--o++==#",
+        "#######--++.*=#",
+        "#######.%..B==#",
+        "#.++####II.II##",
+        "#.++.......####",
+        "#+.SIIII#######",
+        "###############"
+      ],
+      "best": 33,
+      "sol": "←←↑→↑→↓→→→↑↑→↑→↑→↓↓←↑↑←←↓←↓←↑↑→↓↓",
+      "bestStar": 35,
+      "starSol": "←←↑→↑→↓→→→↑↑→↑→↑→↓↓←↑↑←↓←↑←↓↓←↑↑→↓↓",
+      "cut": 39,
+      "states": 250450
+    },
+    {
+      "id": "1-25",
+      "previousId": "1-24",
+      "chapter": 4,
       "sourceId": "box+ice-204",
       "clear": "all",
       "grid": [
@@ -585,7 +632,8 @@
       "states": 239809
     },
     {
-      "id": "1-25",
+      "id": "1-26",
+      "previousId": "1-25",
       "chapter": 5,
       "sourceId": "crack-209",
       "clear": "all",
@@ -606,7 +654,8 @@
       "states": 49647
     },
     {
-      "id": "1-26",
+      "id": "1-27",
+      "previousId": "1-26",
       "chapter": 5,
       "sourceId": "crack-213",
       "clear": "all",
@@ -631,7 +680,8 @@
       "states": 2498
     },
     {
-      "id": "1-27",
+      "id": "1-28",
+      "previousId": "1-27",
       "chapter": 5,
       "sourceId": "1-14",
       "clear": "all",
@@ -655,7 +705,8 @@
       "states": 120141
     },
     {
-      "id": "1-28",
+      "id": "1-29",
+      "previousId": "1-28",
       "chapter": 5,
       "sourceId": "crack-216",
       "clear": "all",
@@ -677,7 +728,8 @@
       "states": 684216
     },
     {
-      "id": "1-29",
+      "id": "1-30",
+      "previousId": "1-29",
       "chapter": 5,
       "sourceId": "1-17",
       "clear": "all",
@@ -701,7 +753,8 @@
       "states": 200448
     },
     {
-      "id": "1-30",
+      "id": "1-31",
+      "previousId": "1-30",
       "chapter": 5,
       "sourceId": "crack-237",
       "clear": "all",
@@ -726,7 +779,8 @@
       "states": 1388034
     },
     {
-      "id": "1-31",
+      "id": "1-32",
+      "previousId": "1-31",
       "chapter": 6,
       "sourceId": "box+crack-444",
       "clear": "all",
@@ -751,7 +805,8 @@
       "states": 892766
     },
     {
-      "id": "1-32",
+      "id": "1-33",
+      "previousId": "1-32",
       "chapter": 6,
       "sourceId": "crack+ice-264",
       "clear": "all",
@@ -775,7 +830,8 @@
       "states": 161442
     },
     {
-      "id": "1-33",
+      "id": "1-34",
+      "previousId": "1-33",
       "chapter": 6,
       "sourceId": "crack+ice-266",
       "clear": "all",
@@ -799,7 +855,8 @@
       "states": 359173
     },
     {
-      "id": "1-34",
+      "id": "1-35",
+      "previousId": "1-34",
       "chapter": 6,
       "sourceId": "box+crack-282",
       "clear": "all",
@@ -822,7 +879,31 @@
       "states": 1606404
     },
     {
-      "id": "1-35",
+      "id": "1-36",
+      "chapter": 6,
+      "sourceId": "crack-drawbridge",
+      "clear": "all",
+      "grid": [
+        "#############",
+        "####o.......#",
+        "####.##.....#",
+        "#S+B...+==*##",
+        "####X########",
+        "###...#######",
+        "###..+..--%##",
+        "###.#+#######",
+        "#############"
+      ],
+      "best": 27,
+      "sol": "→→→→→→↑→→↓←↑→→←←←←←←→↑→→→→→",
+      "bestStar": 36,
+      "starSol": "→→→→→→↑→→↓←←←←←↑↑→→→→→→←←←←←←→↑→→→→→",
+      "cut": 40,
+      "states": 2743
+    },
+    {
+      "id": "1-37",
+      "previousId": "1-35",
       "chapter": 6,
       "sourceId": "crack+ice-295",
       "clear": "all",
@@ -847,7 +928,8 @@
       "states": 474192
     },
     {
-      "id": "1-36",
+      "id": "1-38",
+      "previousId": "1-36",
       "chapter": 6,
       "sourceId": "box+crack+ice-443",
       "clear": "all",
@@ -873,7 +955,8 @@
       "states": 1006121
     },
     {
-      "id": "1-37",
+      "id": "1-39",
+      "previousId": "1-37",
       "chapter": 6,
       "sourceId": "box+crack+ice-763",
       "clear": "all",
@@ -895,7 +978,8 @@
       "states": 108030
     },
     {
-      "id": "1-38",
+      "id": "1-40",
+      "previousId": "1-38",
       "chapter": 7,
       "sourceId": "1-28",
       "clear": "all",
@@ -918,7 +1002,8 @@
       "states": 8021
     },
     {
-      "id": "1-39",
+      "id": "1-41",
+      "previousId": "1-39",
       "chapter": 7,
       "sourceId": "portal-309",
       "clear": "all",
@@ -944,7 +1029,8 @@
       "states": 9194
     },
     {
-      "id": "1-40",
+      "id": "1-42",
+      "previousId": "1-40",
       "chapter": 7,
       "sourceId": "1-30",
       "clear": "all",
@@ -968,7 +1054,8 @@
       "states": 32609
     },
     {
-      "id": "1-41",
+      "id": "1-43",
+      "previousId": "1-41",
       "chapter": 7,
       "sourceId": "portal-310",
       "clear": "all",
@@ -992,7 +1079,8 @@
       "states": 5836
     },
     {
-      "id": "1-42",
+      "id": "1-44",
+      "previousId": "1-42",
       "chapter": 7,
       "sourceId": "portal-316",
       "clear": "all",
@@ -1017,7 +1105,8 @@
       "states": 132342
     },
     {
-      "id": "1-43",
+      "id": "1-45",
+      "previousId": "1-43",
       "chapter": 7,
       "sourceId": "portal-675",
       "clear": "all",
@@ -1040,7 +1129,8 @@
       "states": 47093
     },
     {
-      "id": "1-44",
+      "id": "1-46",
+      "previousId": "1-44",
       "chapter": 8,
       "sourceId": "ice+portal-346",
       "clear": "all",
@@ -1064,7 +1154,8 @@
       "states": 1601919
     },
     {
-      "id": "1-45",
+      "id": "1-47",
+      "previousId": "1-45",
       "chapter": 8,
       "sourceId": "crack+portal-480",
       "clear": "all",
@@ -1088,7 +1179,8 @@
       "states": 1392276
     },
     {
-      "id": "1-46",
+      "id": "1-48",
+      "previousId": "1-46",
       "chapter": 8,
       "sourceId": "box+portal-353",
       "clear": "all",
@@ -1114,7 +1206,32 @@
       "states": 120181
     },
     {
-      "id": "1-47",
+      "id": "1-49",
+      "chapter": 8,
+      "sourceId": "box-gate-stair",
+      "clear": "all",
+      "grid": [
+        "##############",
+        "######...o####",
+        "#######.+==*P#",
+        "######..######",
+        "#S+B....######",
+        "##############",
+        "###..--%..+###",
+        "###..##....Q##",
+        "###+.....#####",
+        "##############"
+      ],
+      "best": 29,
+      "sol": "→→→→→↑→↑→→→→→←↑←←←←←←↑←→↑↑→→→",
+      "bestStar": 31,
+      "starSol": "→→→→→↑→↑→↑→↓→→→←↑←←←←←←↑←→↑↑→→→",
+      "cut": 34,
+      "states": 340
+    },
+    {
+      "id": "1-50",
+      "previousId": "1-47",
       "chapter": 8,
       "sourceId": "ice+portal-379",
       "clear": "all",
@@ -1138,7 +1255,8 @@
       "states": 588260
     },
     {
-      "id": "1-48",
+      "id": "1-51",
+      "previousId": "1-48",
       "chapter": 8,
       "sourceId": "crack+portal-355",
       "clear": "all",
@@ -1164,7 +1282,8 @@
       "states": 54397
     },
     {
-      "id": "1-49",
+      "id": "1-52",
+      "previousId": "1-49",
       "chapter": 8,
       "sourceId": "box+ice+portal-493",
       "clear": "all",
@@ -1188,7 +1307,34 @@
       "states": 776546
     },
     {
-      "id": "1-50",
+      "id": "1-53",
+      "chapter": 8,
+      "sourceId": "crack+portal-369",
+      "clear": "all",
+      "grid": [
+        "#################",
+        "##++S###++#######",
+        "##.+X###+Q#######",
+        "##X+#..#X..######",
+        "###+.....--..####",
+        "#.#.P...%--..####",
+        "#...+*.###X.....#",
+        "#....=########..#",
+        "#...==#..#####..#",
+        "#...=..o#####...#",
+        "#...=....####.###",
+        "#################"
+      ],
+      "best": 30,
+      "sol": "←↓←↑→↓↓↓↓→↑↑→↑↑←↑↑←↓→↑←↓→↓→↓←←",
+      "bestStar": 35,
+      "starSol": "←←↓→↓↓↓→→→→↑←←←↑↑→↑↑←↑↑←↓→↑←↓→↓→↓←←",
+      "cut": 39,
+      "states": 34639
+    },
+    {
+      "id": "1-54",
+      "previousId": "1-50",
       "chapter": 8,
       "sourceId": "crack+ice+portal-499",
       "clear": "all",
@@ -1214,7 +1360,8 @@
       "states": 279925
     },
     {
-      "id": "1-51",
+      "id": "1-55",
+      "previousId": "1-51",
       "chapter": 8,
       "sourceId": "ice+portal-384",
       "clear": "all",
@@ -1240,7 +1387,8 @@
       "states": 1673051
     },
     {
-      "id": "1-52",
+      "id": "1-56",
+      "previousId": "1-52",
       "chapter": 9,
       "sourceId": "switch-return",
       "clear": "all",
@@ -1263,7 +1411,8 @@
       "revision": 2
     },
     {
-      "id": "1-53",
+      "id": "1-57",
+      "previousId": "1-53",
       "chapter": 9,
       "sourceId": "switch-1625",
       "clear": "all",
@@ -1286,7 +1435,31 @@
       "states": 6166
     },
     {
-      "id": "1-54",
+      "id": "1-58",
+      "chapter": 9,
+      "sourceId": "switch-1626",
+      "clear": "all",
+      "grid": [
+        "###########",
+        "#........o#",
+        "#....5....#",
+        "#.........#",
+        "#...+!+...#",
+        "#...###4#4#",
+        "#..5....==#",
+        "#+!S++.*==#",
+        "###########"
+      ],
+      "best": 27,
+      "sol": "→←←←↑→↑↑→↑→↑←←↓↓→→→→↑→→→↓←←",
+      "bestStar": 31,
+      "starSol": "→↑→←←←←↑↑→→↑→↑↑↑→→→→→↓↓←←↑→→↓←←",
+      "cut": 34,
+      "states": 18733
+    },
+    {
+      "id": "1-59",
+      "previousId": "1-54",
       "chapter": 9,
       "sourceId": "switch-1089",
       "clear": "all",
@@ -1310,7 +1483,8 @@
       "states": 37626
     },
     {
-      "id": "1-55",
+      "id": "1-60",
+      "previousId": "1-55",
       "chapter": 9,
       "sourceId": "switch-1634",
       "clear": "all",
@@ -1334,7 +1508,8 @@
       "states": 6474
     },
     {
-      "id": "1-56",
+      "id": "1-61",
+      "previousId": "1-56",
       "chapter": 9,
       "sourceId": "switch-1277",
       "clear": "all",
@@ -1355,7 +1530,8 @@
       "states": 30961
     },
     {
-      "id": "1-57",
+      "id": "1-62",
+      "previousId": "1-57",
       "chapter": 9,
       "sourceId": "switch-1283",
       "clear": "all",
@@ -1380,7 +1556,8 @@
       "states": 1488724
     },
     {
-      "id": "1-58",
+      "id": "1-63",
+      "previousId": "1-58",
       "chapter": 10,
       "sourceId": "switch-846",
       "clear": "all",
@@ -1404,7 +1581,30 @@
       "states": 126143
     },
     {
-      "id": "1-59",
+      "id": "1-64",
+      "chapter": 10,
+      "sourceId": "switch-1483",
+      "clear": "all",
+      "grid": [
+        "##############",
+        "#...##.####.##",
+        "#o..5..4##..##",
+        "#...+.==5##++#",
+        "##.S++#==*%-+#",
+        "####!+#4#5--!#",
+        "#####4####III#",
+        "##############"
+      ],
+      "best": 21,
+      "sol": "→↓↑↓→↑←↑→→→↓→→→↑↑←↓←↑",
+      "bestStar": 28,
+      "starSol": "→↓↑↑←↑←←↑→→→↓→↑↑→→↓→→→↑↑←↓←↑",
+      "cut": 31,
+      "states": 7130
+    },
+    {
+      "id": "1-65",
+      "previousId": "1-59",
       "chapter": 10,
       "sourceId": "switch-843",
       "clear": "all",
@@ -1425,7 +1625,8 @@
       "states": 85055
     },
     {
-      "id": "1-60",
+      "id": "1-66",
+      "previousId": "1-60",
       "chapter": 10,
       "sourceId": "switch-1087",
       "clear": "all",
@@ -1448,7 +1649,8 @@
       "states": 404342
     },
     {
-      "id": "1-61",
+      "id": "1-67",
+      "previousId": "1-61",
       "chapter": 10,
       "sourceId": "switch-iceway",
       "clear": "all",
@@ -1474,7 +1676,30 @@
       "revision": 2
     },
     {
-      "id": "1-62",
+      "id": "1-68",
+      "chapter": 10,
+      "sourceId": "switch-lift",
+      "clear": "all",
+      "grid": [
+        "#################",
+        "#####.o.........#",
+        "#####.##........#",
+        "#.S+B...+==*!####",
+        "#####44##########",
+        "####...+.+....###",
+        "####..##...--%###",
+        "#################"
+      ],
+      "best": 31,
+      "sol": "→→→→→→→↑→→↓→↑←←←↓→→←←←←←→→→→→→→",
+      "bestStar": 37,
+      "starSol": "→→→→→→↑→→↓←←←←←↑↑→→→→→→→←←←←←←→→→→→→→",
+      "cut": 41,
+      "states": 4665
+    },
+    {
+      "id": "1-69",
+      "previousId": "1-62",
       "chapter": 10,
       "sourceId": "switch-1726",
       "clear": "all",
@@ -1496,7 +1721,8 @@
       "states": 161672
     },
     {
-      "id": "1-63",
+      "id": "1-70",
+      "previousId": "1-63",
       "chapter": 10,
       "sourceId": "switch-1643",
       "clear": "all",
@@ -1522,7 +1748,31 @@
       "states": 1051215
     },
     {
-      "id": "1-64",
+      "id": "1-71",
+      "chapter": 10,
+      "sourceId": "switch-1641",
+      "clear": "all",
+      "grid": [
+        "##################",
+        "#...*=#4#4########",
+        "#-%.P====.S.!...##",
+        "#---!.##4##IIII.##",
+        "#######..+++###.##",
+        "#######..+++#o..Q#",
+        "#########.++5..+.#",
+        "#########II#IIII##",
+        "##################"
+      ],
+      "best": 37,
+      "sol": "→←←←→↓→↑↑←←↑↑↑←←←↑←↑↑↑←←↑↑←↓↓→→↑←←←↑→",
+      "bestStar": 41,
+      "starSol": "→←←←→↓→↑↑←←↑↑↑←←←↑←↑↑↑←↑←↑←←↑↑←↓↓→→↑←←←↑→",
+      "cut": 45,
+      "states": 46824
+    },
+    {
+      "id": "1-72",
+      "previousId": "1-64",
       "chapter": 10,
       "sourceId": "switch-1740",
       "clear": "all",
@@ -1545,7 +1795,8 @@
       "states": 1410662
     },
     {
-      "id": "1-65",
+      "id": "1-73",
+      "previousId": "1-65",
       "chapter": 11,
       "sourceId": "twin-test-a",
       "clear": "all",
@@ -1564,7 +1815,8 @@
       "states": 639
     },
     {
-      "id": "1-66",
+      "id": "1-74",
+      "previousId": "1-66",
       "chapter": 11,
       "sourceId": "twin-1817",
       "clear": "all",
@@ -1589,7 +1841,29 @@
       "states": 78884
     },
     {
-      "id": "1-67",
+      "id": "1-75",
+      "chapter": 11,
+      "sourceId": "twin-crossing",
+      "clear": "all",
+      "grid": [
+        "#############",
+        "#######....##",
+        "#S+4..!.+==*#",
+        "#############",
+        "#..%..#######",
+        "#o--+5..!.+Z#",
+        "#############"
+      ],
+      "best": 26,
+      "sol": "→⇄←←←←←⇄→→→→→→→→→⇄←←←↑←↓→↑",
+      "bestStar": 27,
+      "starSol": "→⇄←←←←←⇄→→→→→→→→→⇄←←←←←↑→→↑",
+      "cut": 30,
+      "states": 10591
+    },
+    {
+      "id": "1-76",
+      "previousId": "1-67",
       "chapter": 11,
       "sourceId": "twin-1104",
       "clear": "all",
@@ -1609,7 +1883,8 @@
       "states": 888
     },
     {
-      "id": "1-68",
+      "id": "1-77",
+      "previousId": "1-68",
       "chapter": 11,
       "sourceId": "twin-1107",
       "clear": "all",
@@ -1632,7 +1907,8 @@
       "states": 1371
     },
     {
-      "id": "1-69",
+      "id": "1-78",
+      "previousId": "1-69",
       "chapter": 11,
       "sourceId": "twin-1122",
       "clear": "all",
@@ -1653,7 +1929,8 @@
       "states": 77230
     },
     {
-      "id": "1-70",
+      "id": "1-79",
+      "previousId": "1-70",
       "chapter": 11,
       "sourceId": "twin-1177",
       "clear": "all",
@@ -1675,7 +1952,30 @@
       "states": 33754
     },
     {
-      "id": "1-71",
+      "id": "1-80",
+      "chapter": 11,
+      "sourceId": "twin-trapdoor",
+      "clear": "all",
+      "grid": [
+        "##############",
+        "#S+..&########",
+        "####44####.o##",
+        "###..!.&+.==*#",
+        "##############",
+        "##.%..########",
+        "##.--+.5&.!+Z#",
+        "##############"
+      ],
+      "best": 28,
+      "sol": "→→→→←←←←←→→→←←←←←↑→→→→→→→→→→",
+      "bestStar": 32,
+      "starSol": "→→→→←←←←←→→→←←←←←↑→→→→→→→→→↑←↓→→",
+      "cut": 35,
+      "states": 447
+    },
+    {
+      "id": "1-81",
+      "previousId": "1-71",
       "chapter": 11,
       "sourceId": "twin-1033",
       "clear": "all",
@@ -1699,7 +1999,8 @@
       "states": 514640
     },
     {
-      "id": "1-72",
+      "id": "1-82",
+      "previousId": "1-72",
       "chapter": 12,
       "sourceId": "twin-1811",
       "clear": "all",
@@ -1721,7 +2022,8 @@
       "states": 1382
     },
     {
-      "id": "1-73",
+      "id": "1-83",
+      "previousId": "1-73",
       "chapter": 12,
       "sourceId": "twin-1761",
       "clear": "all",
@@ -1744,7 +2046,8 @@
       "states": 244639
     },
     {
-      "id": "1-74",
+      "id": "1-84",
+      "previousId": "1-74",
       "chapter": 12,
       "sourceId": "twin-1773",
       "clear": "all",
@@ -1768,7 +2071,8 @@
       "states": 289737
     },
     {
-      "id": "1-75",
+      "id": "1-85",
+      "previousId": "1-75",
       "chapter": 12,
       "sourceId": "twin-901",
       "clear": "all",
@@ -1792,7 +2096,8 @@
       "states": 276425
     },
     {
-      "id": "1-76",
+      "id": "1-86",
+      "previousId": "1-76",
       "chapter": 12,
       "sourceId": "twin-1103",
       "clear": "all",
@@ -1815,7 +2120,8 @@
       "states": 5929
     },
     {
-      "id": "1-77",
+      "id": "1-87",
+      "previousId": "1-77",
       "chapter": 12,
       "sourceId": "twin-1009",
       "clear": "all",
@@ -1839,7 +2145,8 @@
       "states": 114534
     },
     {
-      "id": "1-78",
+      "id": "1-88",
+      "previousId": "1-78",
       "chapter": 12,
       "sourceId": "twin-1124",
       "clear": "all",
@@ -1862,7 +2169,8 @@
       "states": 36189
     },
     {
-      "id": "1-79",
+      "id": "1-89",
+      "previousId": "1-79",
       "chapter": 12,
       "sourceId": "twin-1170",
       "clear": "all",
@@ -1886,7 +2194,8 @@
       "states": 112847
     },
     {
-      "id": "1-80",
+      "id": "1-90",
+      "previousId": "1-80",
       "chapter": 12,
       "sourceId": "twin-1132",
       "clear": "all",
@@ -1910,7 +2219,8 @@
       "states": 43597
     },
     {
-      "id": "1-81",
+      "id": "1-91",
+      "previousId": "1-81",
       "chapter": 12,
       "sourceId": "twin-1193",
       "clear": "all",
@@ -1934,7 +2244,8 @@
       "states": 416778
     },
     {
-      "id": "1-82",
+      "id": "1-92",
+      "previousId": "1-82",
       "chapter": 13,
       "sourceId": "box+crack+ice+portal-450",
       "clear": "all",
@@ -1960,7 +2271,8 @@
       "states": 708711
     },
     {
-      "id": "1-83",
+      "id": "1-93",
+      "previousId": "1-83",
       "chapter": 13,
       "sourceId": "box+crack+ice+portal-762",
       "clear": "all",
@@ -1986,7 +2298,8 @@
       "states": 642140
     },
     {
-      "id": "1-84",
+      "id": "1-94",
+      "previousId": "1-84",
       "chapter": 13,
       "sourceId": "box+crack+ice+portal-802",
       "clear": "all",
@@ -2012,7 +2325,8 @@
       "states": 809718
     },
     {
-      "id": "1-85",
+      "id": "1-95",
+      "previousId": "1-85",
       "chapter": 13,
       "sourceId": "box+crack+ice+portal-433",
       "clear": "all",
@@ -2039,6 +2353,7 @@
     },
     {
       "id": "C-1",
+      "previousId": "C-1",
       "chapter": 14,
       "sourceId": "plain-127",
       "clear": "all",
@@ -2064,6 +2379,7 @@
     },
     {
       "id": "C-2",
+      "previousId": "C-2",
       "chapter": 14,
       "sourceId": "box-172",
       "clear": "all",
@@ -2089,6 +2405,7 @@
     },
     {
       "id": "C-3",
+      "previousId": "C-3",
       "chapter": 14,
       "sourceId": "ice-190",
       "clear": "all",
@@ -2113,6 +2430,7 @@
     },
     {
       "id": "C-4",
+      "previousId": "C-4",
       "chapter": 14,
       "sourceId": "crack-250",
       "clear": "all",
@@ -2138,6 +2456,7 @@
     },
     {
       "id": "C-5",
+      "previousId": "C-5",
       "chapter": 14,
       "sourceId": "portal-313",
       "clear": "all",
@@ -2165,6 +2484,7 @@
     },
     {
       "id": "C-6",
+      "previousId": "C-6",
       "chapter": 14,
       "sourceId": "twin-900",
       "clear": "all",
@@ -2189,6 +2509,7 @@
     },
     {
       "id": "C-7",
+      "previousId": "C-7",
       "chapter": 14,
       "sourceId": "switch-1287",
       "clear": "all",
@@ -2216,6 +2537,7 @@
     },
     {
       "id": "C-8",
+      "previousId": "C-8",
       "chapter": 14,
       "sourceId": "box+ice+portal-837",
       "clear": "all",
@@ -2241,6 +2563,7 @@
     },
     {
       "id": "C-9",
+      "previousId": "C-9",
       "chapter": 14,
       "sourceId": "switch-1750",
       "clear": "all",
@@ -2263,6 +2586,7 @@
     },
     {
       "id": "C-10",
+      "previousId": "C-10",
       "chapter": 14,
       "sourceId": "twin-1260",
       "clear": "all",
@@ -2288,6 +2612,7 @@
     },
     {
       "id": "C-11",
+      "previousId": "C-11",
       "chapter": 14,
       "clear": "all",
       "sourceId": "twin-relay",
@@ -2309,6 +2634,7 @@
     },
     {
       "id": "C-12",
+      "previousId": "C-12",
       "chapter": 14,
       "clear": "all",
       "sourceId": "twin-spiral",
@@ -2328,6 +2654,292 @@
       "starSol": "→→→→←←→→←←←←←↑←↓←←↑→↑→→→↑→→↓←←↑",
       "cut": 34,
       "states": 1734
+    },
+    {
+      "id": "C-13",
+      "chapter": 14,
+      "sourceId": "fork-first",
+      "clear": "all",
+      "grid": [
+        "#############",
+        "#...........#",
+        "#...........#",
+        "#.....o.....#",
+        "#+..++#.....#",
+        "#==*.S.+.--%#",
+        "#############"
+      ],
+      "best": 18,
+      "sol": "↑↓←←←←↑→→↑→→→→→→→→",
+      "bestStar": 22,
+      "starSol": "←↑←←←↑→→→→→→←←↑↑→→→→→→",
+      "cut": 24,
+      "states": 4578
+    },
+    {
+      "id": "C-14",
+      "chapter": 14,
+      "sourceId": "ice+portal-391",
+      "clear": "all",
+      "grid": [
+        "##############",
+        "#+++##########",
+        "#+.Q..o.######",
+        "##.##...-%####",
+        "##.##...-...##",
+        "##.##..--..P.#",
+        "##+.+.II#..*=#",
+        "##S+++###====#",
+        "###########II#",
+        "##############"
+      ],
+      "best": 34,
+      "sol": "↑→↑→↓→↑↑→→↓↓→→↑←↑↑←←↓→→←←←↑←←↓→↑↑→",
+      "bestStar": 36,
+      "starSol": "↑→↑→↓→↑↑→→↓↓→→↑←↑↑←←↓→→↑←↓→→→→↓→→↑↑→",
+      "cut": 40,
+      "states": 47028
+    },
+    {
+      "id": "C-15",
+      "chapter": 14,
+      "sourceId": "twin-1217",
+      "clear": "all",
+      "grid": [
+        "##############",
+        "#............#",
+        "#.o...++...#.#",
+        "#..S+###&..#.#",
+        "#..######..#.#",
+        "#...#......#.#",
+        "#............#",
+        "#.......==...#",
+        "#+Z&..===*.+.#",
+        "##############"
+      ],
+      "best": 38,
+      "sol": "→↑→→→→↓→→↑↑→→↓←←←←↑←←←←←↓←↑↑→→→→→→→↑→↓",
+      "bestStar": 43,
+      "starSol": "→↑→→→→↓→→↑←←←←←←←←↓↓→↑→→→→→→→→→↑←←←←←↑→→↑→↓",
+      "cut": 47,
+      "states": 35618
+    },
+    {
+      "id": "C-16",
+      "chapter": 14,
+      "sourceId": "crack+ice-302",
+      "clear": "all",
+      "grid": [
+        "###############",
+        "#o++#######.++#",
+        "#.+.#######+..#",
+        "#..+.S..###*+.#",
+        "#..+X##.###==.#",
+        "##XXX##.####=##",
+        "#######.####=##",
+        "######..%-##=##",
+        "#####....---.##",
+        "#####.....II###",
+        "###############"
+      ],
+      "best": 41,
+      "sol": "←←←↑↑↑→↓→↑→→→↓↓↓↓→↑→→↑↑↑↑←↑↑↑→→↓←↓↓↓↓↓←↑←",
+      "bestStar": 45,
+      "starSol": "←←↓←↑↑→↑←←↑→→→→→→↓↓↓↓→↑→→↑↑↑↑←↑↑↑→→↓←↓↓↓↓↓←↑←",
+      "cut": 50,
+      "states": 22214
+    },
+    {
+      "id": "C-17",
+      "chapter": 14,
+      "sourceId": "twin-1815",
+      "clear": "all",
+      "grid": [
+        "##############",
+        "##########..o#",
+        "##########+.Q#",
+        "##########%..#",
+        "#*P..+####-.+#",
+        "#=+..++...-.##",
+        "#=Z.S+########",
+        "##############"
+      ],
+      "best": 20,
+      "sol": "→↑←⇄→⇄←↑←←↑↑↓→↑↓←←↑↑",
+      "bestStar": 22,
+      "starSol": "→↑←⇄→⇄←↑←←↑↑→↑↑↓↑↑←←↑↑",
+      "cut": 24,
+      "states": 55649
+    },
+    {
+      "id": "C-18",
+      "chapter": 14,
+      "sourceId": "portal-return",
+      "clear": "all",
+      "grid": [
+        "##############",
+        "#####o......P#",
+        "#####.##.....#",
+        "#.S+B...+==*.#",
+        "#####X########",
+        "###....#######",
+        "###....Q..####",
+        "###..+...-####",
+        "#####.+.%-####",
+        "##############"
+      ],
+      "best": 22,
+      "sol": "→→→→→→→→→↑→↑←←↑→→→↑→↓←",
+      "bestStar": 36,
+      "starSol": "→→→→→→→→→↑→↑←←↑→↑↑→←←↓←←←←←↑↑→→→↑→↓←",
+      "cut": 40,
+      "states": 8955
+    },
+    {
+      "id": "C-19",
+      "chapter": 14,
+      "sourceId": "twin-1665",
+      "clear": "all",
+      "grid": [
+        "###########",
+        "##........#",
+        "##......&Z#",
+        "#...o...###",
+        "#S++....###",
+        "##+%..+####",
+        "##+--.+##.#",
+        "####~@*...#",
+        "####~&==..#",
+        "###########"
+      ],
+      "best": 21,
+      "sol": "→→→↑←↑↑←→→→↓←←↑→←←→←↑",
+      "bestStar": 25,
+      "starSol": "→↑→→↑←↑←↑→↑↑→→↓↓←←↑→←←→←↑",
+      "cut": 28,
+      "states": 74207
+    },
+    {
+      "id": "C-20",
+      "chapter": 14,
+      "sourceId": "twin-1412",
+      "clear": "all",
+      "grid": [
+        "############",
+        "#.===S++...#",
+        "#*=##XX++.o#",
+        "#..####X..##",
+        "#.+#####.&##",
+        "#++Z.#######",
+        "#.##.#######",
+        "#X##.#######",
+        "###.-%.#####",
+        "####--.&####",
+        "############"
+      ],
+      "best": 31,
+      "sol": "→→→→↓←↑←↓→→→↓↓↓→↑→→←↑↑←←↑←←←←↓←",
+      "bestStar": 35,
+      "starSol": "→→→↓↓→←↑←↓→→→↓↓↓→↑→→↑↑→↑←←←←↑←←←←↓←",
+      "cut": 39,
+      "states": 32646
+    },
+    {
+      "id": "C-21",
+      "chapter": 14,
+      "sourceId": "twin-shaft",
+      "clear": "all",
+      "grid": [
+        "########",
+        "#o...Q+#",
+        "#..#..+#",
+        "#.++#.+#",
+        "#S+++&Z#",
+        "##..####",
+        "#.P-.###",
+        "#=*-..##",
+        "#==-...#",
+        "#==%&..#",
+        "########"
+      ],
+      "best": 34,
+      "sol": "→↓→→↑←↑↓←←↑←↓↓↓←↑↑→↑←↑←↑↑↓↑→↑←→↓↓↓",
+      "bestStar": 38,
+      "starSol": "→↓→→↑↑↑←↓↑↓←←↓↓←↓←↑↑→↑←↑←↑↑←↑←←←↑→→↓↓↓",
+      "cut": 42,
+      "states": 270438
+    },
+    {
+      "id": "C-22",
+      "chapter": 14,
+      "sourceId": "twin-1432",
+      "clear": "all",
+      "grid": [
+        "############",
+        "#####....+.#",
+        "#####--..+.#",
+        "##.Z&%-.+.o#",
+        "##.X#&-S++.#",
+        "##+#####III#",
+        "#===########",
+        "#=++########",
+        "#=*+########",
+        "#XXX########",
+        "############"
+      ],
+      "best": 38,
+      "sol": "→↑↑→↑←←←↑↑←↓→→←→→→→←↑←←←→←←←↑↓→↑↑←←↓↓→",
+      "bestStar": 40,
+      "starSol": "→↑↑→↑←←←↑↑←↓→→←→→→→↑→←↑←←←→←←←↑↓→↑↑←←↓↓→",
+      "cut": 44,
+      "states": 196455
+    },
+    {
+      "id": "C-23",
+      "chapter": 14,
+      "sourceId": "switch-1383",
+      "clear": "all",
+      "grid": [
+        "#################",
+        "#5+Q#...#########",
+        "#.++#...#########",
+        "##+S..@~#########",
+        "#####..~#########",
+        "######.#####....#",
+        "######...!...*==#",
+        "###5o.#4#4#4..P=#",
+        "###...++%--!..+##",
+        "#################"
+      ],
+      "best": 49,
+      "sol": "↑←↑→↓→→→↓↓→→→→→→↑→→→↑←←→↑←→→→→→↑←→←→↑↑→→→→→↓↓←←←←",
+      "bestStar": 53,
+      "starSol": "↑←↓→→→→↓↓→→→→→→↑→→→↑←←←←→→→↑←→←←←←←←←←←↑←↓→→→↑↑←↑↑→↑←",
+      "cut": 58,
+      "states": 43669
+    },
+    {
+      "id": "C-24",
+      "chapter": 14,
+      "sourceId": "twin-encore",
+      "clear": "all",
+      "grid": [
+        "##############",
+        "##.....o######",
+        "#S++&...######",
+        "####444###..##",
+        "###..!.&+.===#",
+        "############*#",
+        "##%--..+5&!+Z#",
+        "#####III######",
+        "##############"
+      ],
+      "best": 38,
+      "sol": "→→→←←→←←↑←↓→←←←←←→→→→↑←↓→→←→→→→←→→→→→↓",
+      "bestStar": 41,
+      "starSol": "→→→←←→←←→→→↑←←←←←←←←→→→→↑←↓→→←→→→→←→→→→→↓",
+      "cut": 45,
+      "states": 1519
     }
   ]
 }

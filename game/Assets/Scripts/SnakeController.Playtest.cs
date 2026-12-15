@@ -30,7 +30,7 @@ namespace SlimeEscape
             controller._campaignTest = true;
             controller._mute = true;
             controller._title = false;
-            controller.ReadRecords("", false);
+            controller.ReadRecords("");
             controller.Load(0);
             EditorApplication.update += controller.CheckNextLevel;
         }
@@ -47,12 +47,32 @@ namespace SlimeEscape
                 if (_index == 0)
                 {
                     Check(Def.tutorial && Unlocked(_storyCount) && !Unlocked(4), "initial unlocks");
-                    ReadRecords("1-0:15,1-1:13,1-2:15,1-3:18,1-4:19,1-5:21,1-6:31,1-7:26,1-8:43", true);
+                    ReadRecords("1-0:15,1-1:13,1-2:15,1-3:18,1-4:19,1-5:21,1-6:31,1-7:26,1-8:43", 9);
                     Check(NextUncleared() == 9 && Unlocked(12) && !Unlocked(13), "old unlocks");
-                    ReadRecords(WriteRecords(), false);
+                    ReadRecords(WriteRecords());
                     Check(NextUncleared() == 9 && Stars(_set.levels[0]) == 3 && !Cleared("1-7") && !Cleared("1-8"), "old stars");
-                    ReadRecords("", false);
-                    Check(!HasSave && NextUncleared() == 0 && CountRescued() == 0, "empty progress");
+                    // 98판을 모두 끝낸 기록에서 옛 최종판과 도전 기록은 제자리에 남는다.
+                    var prior = new System.Collections.Generic.List<string>();
+                    foreach (var d in _set.levels)
+                        if (!string.IsNullOrEmpty(d.previousId)) prior.Add(d.previousId + ":" + d.bestStar);
+                    ReadRecords(string.Join(",", prior), 10);
+                    ReadRecords(WriteRecords());
+                    Check(prior.Count == 98 && _recs.Count == 98 && NextUncleared() == 24, "inserted story");
+                    foreach (var d in _set.levels)
+                        Check(Stars(d) == (string.IsNullOrEmpty(d.previousId) ? 0 : 3), "mapping " + d.id);
+                    Check(Unlocked(_storyCount - 1) && !Cleared("C-13") && Cleared("C-12"), "restored unlocks");
+                    // 판을 새로 로드하지 않고 이어가기 대상만 확인한다.
+                    _index = 24;
+                    Check(NextLevelIndex() == 36, "skip completed stretch");
+                    _index = 80;
+                    Check(NextLevelIndex() == _storyCount - 1, "keep final escape");
+                    _index = 0;
+                    Check(NextLevelIndex() == 1, "replay original");
+                    ReadRecords("1-24:old,1-85:100059,C-12:28", 10);
+                    Check(_priorClears.Contains("1-25") && !Progressed("1-24") &&
+                          Stars(_set.levels[_storyCount - 1]) == 1, "moved records");
+                    ReadRecords("");
+                    Check(!Unlocked(4) && !HasSave && NextUncleared() == 0 && CountRescued() == 0, "empty progress");
                     foreach (string key in new System.Collections.Generic.HashSet<string>(Landscapes) { "meadow" })
                     foreach (string suffix in new[] { "", "-tall" })
                     {
@@ -64,7 +84,11 @@ namespace SlimeEscape
                     Check(MenuTarget() == _storyCount, "first challenge");
                     MenuPage(1);
                     Check(MenuTarget() == _storyCount + MenuPer, "second challenge page");
-                    MenuPage(-1);
+                    MenuPage(1);
+                    Check(MenuTarget() == _storyCount + 12, "third challenge page");
+                    MenuPage(1);
+                    Check(MenuTarget() == _storyCount + 18, "last challenge page");
+                    for (int i = 0; i < 3; i++) MenuPage(-1);
                     Check(MenuTarget() == _storyCount, "first challenge page");
                     ToggleChallenge();
                     Step(SnakeEngine.Dir.Right);
@@ -107,6 +131,19 @@ namespace SlimeEscape
                 Check(_boxViews.Count == _st.Bx.Count && _ports.Count == _L.Portal.Count, "object views");
                 foreach (var port in _ports)
                     Check(!port.vortex.enabled && !port.ripple.enabled, "unlit portal");
+                if (string.IsNullOrEmpty(Def.previousId))
+                {
+                    foreach (char c in Def.sol)
+                    {
+                        Step((SnakeEngine.Dir)"↑↓←→↧⇄".IndexOf(c));
+                        Animate(1.5f);
+                    }
+                    Check(_won && _st.Sc == 0 && _steps == Def.best, "normal path");
+                    ClearAndAdvance();
+                    Check(_result && _resultStars == 1 && Stars(Def) == 1, "normal score");
+                    _result = false;
+                    Restart();
+                }
                 int previous = _index;
                 foreach (char c in Def.starSol)
                 {
@@ -115,14 +152,28 @@ namespace SlimeEscape
                     Step((SnakeEngine.Dir)"↑↓←→↧⇄".IndexOf(c));
                     foreach (var port in _ports)
                         Check(port.vortex.enabled == ((_st.Dm & (1 << port.door)) != 0), "portal power");
-                    // 1-38은 포탈에서 나온 즉시 낙하한다. 도착한 바닥이 아닌 두 고리에 파동이 나야 한다.
-                    if (Def.id == "1-38" && _steps == 8)
+                    // 예전 1-38은 포탈에서 나온 즉시 낙하한다. 도착한 바닥이 아닌 두 고리에 파동이 나야 한다.
+                    if (Def.previousId == "1-38" && _steps == 8)
                         Check(_warpAt == Time.time && _L.Portal.TryGetValue(_warpIn, out var hop)
                               && hop.To == _warpOut && _warpOut != _st.Head
                               && _ports.TrueForAll(p => p.ripple.enabled), "portal landing cue");
                     if (_st.Swapped)
                         Check(_swapFxAt == Time.time && _swapFrom == CellPos(_st.Ob[0])
                             && _swapTo == CellPos(_st.Head), "swap cue");
+                    if (_L.Twin)
+                    {
+                        var resting = _st.Ob;
+                        LateUpdate();
+                        Check(_twinSegs.FindAll(part => part.enabled).Count == resting.Count &&
+                              _twinBubbles.FindAll(dot => dot.enabled).Count == resting.Count * 2, "resting body");
+                        for (int j = 0; j < _twinLinks.Count; j++)
+                        {
+                            bool adjacent = j + 1 < resting.Count &&
+                                (CellPos(resting[j]) - CellPos(resting[j + 1])).sqrMagnitude == 1f;
+                            Check(_twinLinks[j].enabled == adjacent && _twinLinkInk[j].enabled == adjacent,
+                                  "resting link or portal gap");
+                        }
+                    }
                     if (((_st.Dm ^ dm) & SnakeEngine.SW) != 0)
                         Check(_swFlipAt == Time.time, "switch cue");
                     for (int i = 0; i < _L.Doors.Count; i++)

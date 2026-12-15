@@ -530,8 +530,10 @@ namespace SlimeEscape
         //  🔴 rev.12 에서 판이 통째로 바뀌었다 — 옛 기록을 그대로 두면
         //     안 깬 판에 별이 붙어 있다 (09-05 화면에서 0~6번에 별이 남아 있었다).
         // 선별 전 판 번호와 겹친다. 이전 기록은 그대로 두고 새 묶음만 따로 저장한다.
-        const string PreviousProgressKey = "snakeRecords_rev9";
-        const string ProgressKey = "snakeRecords_rev10";
+        const string ProgressKey = "snakeRecords_rev11";
+        const string PreviousProgressKey = "snakeRecords_rev10";
+        const string LegacyProgressKey = "snakeRecords_rev9";
+        int _previousOpenThrough = -1;
         const int Challenge = CaveDepth + 1;
         int _storyCount;
         bool LastStory => _index == _storyCount - 1;
@@ -600,7 +602,7 @@ namespace SlimeEscape
                 _doneCount = 0;
                 for (int k = 0; k < _storyCount; k++) if (Progressed(_set.levels[k].id)) _doneCount++;
             }
-            return i <= _doneCount + 3;
+            return i <= _doneCount + 3 || i <= _previousOpenThrough;
         }
         int _doneAtFrame = -1, _doneCount;
 
@@ -985,6 +987,17 @@ namespace SlimeEscape
             FitBoard(true);
         }
 
+        // 이전 버전의 진행 중간에 끼어든 판에서는 이미 끝낸 구간을 반복하지 않는다.
+        // 기존 판을 골라 다시 하는 경우와 도전은 한 칸씩 진행한다. 마지막 탈출은 직접 한다.
+        int NextLevelIndex()
+        {
+            int next = _index + 1;
+            if (_index < _previousOpenThrough && string.IsNullOrEmpty(Def.previousId))
+                while (next < _storyCount - 1 && next < _previousOpenThrough && Progressed(_set.levels[next].id))
+                    next++;
+            return next;
+        }
+
         /// 🔴 출구를 밟았다 — 이 판을 깨고 목록의 다음 판으로. 마지막이면 끝낸다.
         void ClearAndAdvance()
         {
@@ -1008,7 +1021,7 @@ namespace SlimeEscape
         {
             _result = false;
             if (LastChallenge) { ResultMenu(); _menuCh = ChapterOf(_set.levels[NextUncleared()]); _menuPage = -1; return; }
-            if (!LastStory) { Load(_index + 1); return; }
+            if (!LastStory) { Load(NextLevelIndex()); return; }
             EndRun(); _allDone = true; _endTable = false; _endAt = -1f; _rescuedAt = -9f;
             PrepareEndingHero();
         }
@@ -1181,25 +1194,48 @@ namespace SlimeEscape
 
         void LoadProgress()
         {
-            bool previous = !PlayerPrefs.HasKey(ProgressKey);
-            ReadRecords(PlayerPrefs.GetString(previous ? PreviousProgressKey : ProgressKey, ""), previous);
+            if (PlayerPrefs.HasKey(ProgressKey)) ReadRecords(PlayerPrefs.GetString(ProgressKey));
+            else if (PlayerPrefs.HasKey(PreviousProgressKey)) ReadRecords(PlayerPrefs.GetString(PreviousProgressKey), 10);
+            else ReadRecords(PlayerPrefs.GetString(LegacyProgressKey, ""), 9);
         }
 
-        void ReadRecords(string data, bool previous)
+        void ReadRecords(string data, int version = 11)
         {
             _recs.Clear(); _priorClears.Clear(); _doneAtFrame = -1;
+            _previousOpenThrough = -1;
             foreach (var tok in data.Split(','))
             {
                 int c = tok.LastIndexOf(':');
                 if (c <= 0) continue;
                 string id = tok.Substring(0, c), score = tok.Substring(c + 1);
-                var level = System.Array.Find(_set.levels, lv => lv.id == id);
+                if (version == 11 && id == "@open")
+                {
+                    if (int.TryParse(score, out int last) && last >= 0 && last < _storyCount)
+                        _previousOpenThrough = last;
+                    continue;
+                }
+                var level = System.Array.Find(_set.levels, lv => (version < 11 ? lv.previousId : lv.id) == id);
                 if (level == null) continue;
-                if (!previous && score == "old") _priorClears.Add(id);
+                id = level.id;
+                if (version != 9 && score == "old") _priorClears.Add(id);
                 else if (int.TryParse(score, out int v) && v > 0)
                 {
-                    if (previous && level.revision > 1) _priorClears.Add(id);
+                    if (version == 9 && level.revision > 1) _priorClears.Add(id);
                     else _recs[id] = v;
+                }
+            }
+            // 중간에 새 판이 끼어도 예전에 열었던 마지막 판까지는 잠그지 않는다.
+            if (version < 11 && HasSave)
+            {
+                int last = 3;
+                for (int i = 0; i < _storyCount; i++)
+                    if (Progressed(_set.levels[i].id)) last++;
+                int rank = 0;
+                for (int i = 0; i < _storyCount && rank <= last; i++)
+                {
+                    if (string.IsNullOrEmpty(_set.levels[i].previousId)) continue;
+                    _previousOpenThrough = i;
+                    rank++;
                 }
             }
         }
@@ -1217,6 +1253,8 @@ namespace SlimeEscape
                 if (sb.Length > 0) sb.Append(',');
                 sb.Append(id).Append(":old");
             }
+            if (sb.Length > 0 && _previousOpenThrough >= 0)
+                sb.Append(",@open:").Append(_previousOpenThrough);
             return sb.ToString();
         }
 

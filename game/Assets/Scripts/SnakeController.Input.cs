@@ -191,7 +191,7 @@ namespace SlimeEscape
             // 검증용 — 테스터를 바꿀 때 진행을 지운다
             if (_dev && Input.GetKeyDown(KeyCode.F2))
             {
-                ReadRecords("", false); SaveProgress(); Load(0); return;
+                ReadRecords(""); SaveProgress(); Load(0); return;
             }
             if (_dev && Input.GetKeyDown(KeyCode.G))
             {

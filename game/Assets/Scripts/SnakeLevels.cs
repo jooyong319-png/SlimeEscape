@@ -12,6 +12,7 @@ namespace SlimeEscape
     public class SnakeLevelJson
     {
         public string id;
+        public string previousId;  // rev9·10에서의 판 번호. rev11에서 추가한 판은 비어 있다.
         public string name;
         /// 🔴 가르치는 판. 맵 안에서 키부터 하나씩 알려준다.
         public bool tutorial;

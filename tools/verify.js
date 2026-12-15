@@ -15,7 +15,12 @@ let bad = 0, warn = 0;
 const say = (id, msg) => { bad++; console.log('🔴 ' + id + ' — ' + msg); };
 const hmm = (id, msg) => { warn++; console.log('⚠️ ' + id + ' — ' + msg); };
 
-const counts = [7, 6, 7, 5, 6, 7, 6, 8, 6, 7, 7, 10, 4, 12];
+const counts = [7, 6, 7, 6, 6, 8, 6, 10, 7, 10, 9, 10, 4, 24];
+// rev10의 각 판은 한 번씩, 같은 순서로 옮겨야 한다.
+const previous = d.levels.filter(l => l.previousId);
+if (previous.length !== 98 || previous.some((l, i) =>
+  l.previousId !== (i < 86 ? '1-' + i : 'C-' + (i - 85)) || (l.chapter === 14) !== (i >= 86)))
+  say('기록', '이전 판 번호와 대응 확인');
 const shapes = new Set();
 const origins = new Set();
 const chapters = counts.flatMap((count, i) => Array(count).fill(i + 1));
@@ -65,22 +70,32 @@ for (const [i, l] of d.levels.entries()) {
       if (!path || path.length !== (rescue ? l.bestStar : l.best)) throw Error('수순 길이 오류');
       let state = E.startState(L);
       if (state.sc || state.fm || state.bx.some(c => '+o'.includes(g[c]))) throw Error('시작 위치를 확인하세요');
-      let slides = 0, presses = 0, swaps = 0, pushes = 0;
+      let slides = 0, presses = 0, swaps = 0, pushes = 0, warps = 0;
+      const offsets = [-w, w, -1, 1];
       for (const ch of path) {
         if (E.isWin(L, state) || SYM[ch] === undefined) throw Error('잘못된 입력 ' + ch);
         const prev = state;
         state = E.step(L, state, SYM[ch]);
         if (!state) throw Error('수순이 막힌다');
+        const portal = L.portal.get(prev.body[0] + offsets[SYM[ch]]);
+        if (portal && (prev.dm & (1 << portal[1]))) warps++;
         if (state._n > 1) slides++;
         if ((state.dm ^ prev.dm) & 8) presses++;
         if (state._sw2) swaps++;
         if (state.bx.join() !== prev.bx.join()) pushes++;
       }
       // 일반 풀이와 구출 풀이에서 이 판의 중심 동작이 실제로 일어나야 한다.
-      if (l.id === '1-7' && !pushes) throw Error('상자를 밀지 않는다');
-      if (['1-19', '1-61', 'C-12'].includes(l.id) && !slides) throw Error('얼음에서 미끄러지지 않는다');
-      if (['1-52', '1-61'].includes(l.id) && presses < 2) throw Error('두 번째 전환이 없다');
-      if (['C-11', 'C-12'].includes(l.id) && (presses < 3 || swaps < 4)) throw Error('교대와 스위치 순서 확인');
+      if (l.previousId === '1-7' && !pushes) throw Error('상자를 밀지 않는다');
+      if (['1-19', '1-61', 'C-12'].includes(l.previousId) && !slides) throw Error('얼음에서 미끄러지지 않는다');
+      if (['1-52', '1-61'].includes(l.previousId) && presses < 2) throw Error('두 번째 전환이 없다');
+      if (['C-11', 'C-12'].includes(l.previousId) && (presses < 3 || swaps < 4)) throw Error('교대와 스위치 순서 확인');
+      if (!l.previousId) {
+        for (const [tile, used] of [['B', pushes], ['I', slides], ['X', state.cm], ['!', presses], ['Z', swaps], ['P', warps]])
+          if (g.includes(tile) && !used) throw Error(tile + ' 장치가 풀이에 쓰이지 않는다');
+        if (l.sourceId === 'fork-first' && l.sol[0] === l.starSol[0]) throw Error('첫 수가 같다');
+        if (l.sourceId === 'portal-return' && rescue && warps < 2) throw Error('포탈을 되짚지 않는다');
+        if (l.sourceId === 'twin-encore' && (presses < 4 || swaps < 6)) throw Error('마지막 교대 순서 확인');
+      }
       if (!E.isWin(L, state, rescue)) throw Error(rescue ? '구출 수순 오류' : '클리어 실패');
     }
     if (l.cut < l.bestStar || l.bestStar < l.best) say(l.id, '커트 또는 구출 걸음 오류');

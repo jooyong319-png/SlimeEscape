@@ -792,6 +792,7 @@ namespace SlimeEscape
         void Restart()
         {
             _st = SnakeEngine.StartState(_L);
+            _twinSnap = true;
             _freeHeadAt = _swapFxAt = _padExplainAt = -9f;
             _swShown = -1; _swLook = 0f; _swFlipAt = -9f;
             ClearLinkSparks();

@@ -87,7 +87,7 @@ namespace SlimeEscape
             PlayerPrefs.SetString(ProgressKey, "");  // 초기화 후 예전 기록을 다시 가져오지 않는다
             PlayerPrefs.DeleteKey(IntroKey);
             PlayerPrefs.Save();
-            _recs.Clear(); _priorClears.Clear(); _doneAtFrame = -1;
+            ReadRecords("");
             _trail.Clear();
             _allDone = false;
             _askReset = false;
@@ -233,7 +233,8 @@ namespace SlimeEscape
                 if (Btn(new Rect(bx2 + bw2 + gap2, by2, bw2, bh2), "판 고르기"))
                 { ResultMenu(); return; }
                 if (Btn(new Rect(bx2 + 2f * (bw2 + gap2), by2, bw2, bh2),
-                        LastStory ? "굴 밖으로" : LastChallenge ? "본편으로" : "다음 판"))
+                        LastStory ? "굴 밖으로" : LastChallenge ? "본편으로" :
+                        NextLevelIndex() == _index + 1 ? "다음 판" : NextLevelIndex() == _storyCount - 1 ? "마지막 판" : "남은 판으로"))
                 { AdvanceNow(); return; }
 
                 if (!Touchy)

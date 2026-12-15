@@ -3,21 +3,17 @@ using UnityEngine;
 
 namespace SlimeEscape
 {
-    // 🔴 **슬라임 둘 — 안 조종하는 쪽 그리기** (09-23).
-    //    조종하는 슬라임은 원래 그리던 대로(_segs) 그린다. 이쪽은 **쉬는 슬라임**이라
-    //    같은 초록을 **흐리게** 둔다 — "초록은 슬라임만" 규칙은 그대로다.
-    //    ⚠️ 지금은 기능 시험용: 떨어질 때 부드럽게 따라가기만 하고, 조종이 넘어갈 땐 딱 붙인다.
-    //       넘어가는 연출·표정은 사장님이 해보고 난 뒤에.
+    // 조작을 넘겨도 몸의 윤곽과 방울은 남긴다. 흰 열쇠와 빛은 움직이는 쪽에만 둔다.
     public partial class SnakeController
     {
         readonly List<SpriteRenderer> _twinSegs = new List<SpriteRenderer>();
         readonly List<Vector2> _twinPos = new List<Vector2>();
         bool _twinSnap = true;
-        static readonly Color TwinCol = new Color32(0x4a, 0x8f, 0x62, 0xff);   // 쉬는 슬라임 — 나보다 어둡다
-        //  🔴 쉬는 슬라임에도 **머리 마름모**를 단다 (10-08 화면). 없으면 어두운 초록 네모 = "밀 수 있는 블록"으로 읽혔다.
-        //     조종하는 쪽처럼 번쩍이지 않는다 — 꺼진 눈. 숨만 아주 느리게 쉰다
-        static readonly Color TwinKeyRing = new Color32(0xc8, 0xe6, 0xd2, 0xff);
-        static readonly Color TwinKeyCore = new Color32(0x1e, 0x3a, 0x29, 0xff);
+        readonly List<SpriteRenderer> _twinLinks = new List<SpriteRenderer>();
+        readonly List<SpriteRenderer> _twinBubbles = new List<SpriteRenderer>();
+        static readonly Color TwinCol = new Color32(0x4c, 0x99, 0x80, 0xff);
+        static readonly Color TwinKeyRing = new Color32(0xbb, 0xe6, 0xcc, 0xff);
+        static readonly Color TwinKeyCore = new Color32(0x34, 0x73, 0x62, 0xff);
         SpriteRenderer _twinRing, _twinCore;
 
         //  🔴 (10-10) **조종이 넘어가는 순간** — 전에는 딱 바뀌기만 해서 어느 쪽으로 넘어갔는지 놓쳤다.
@@ -49,7 +45,14 @@ namespace SlimeEscape
         void BuildSwapViews()
         {
             _swapViews.Clear();
-            _twinRing = _twinCore = null;
+            _twinSegs.Clear();
+            _twinPos.Clear();
+            _twinLinks.Clear();
+            _twinBubbles.Clear();
+            _twinInk.Clear();
+            _twinLinkInk.Clear();
+            _twinRing = _twinCore = _swapRing = _swapSpark = null;
+            _twinSnap = true;
             if (_L == null || _L.Swaps.Count == 0) return;
             foreach (int c in _L.Swaps)
             {
@@ -125,52 +128,96 @@ namespace SlimeEscape
             TickSwapViews();
             var ob = (_L != null && _L.Twin && _st != null) ? _st.Ob : null;
             TickSwapFx();
-            //  판을 새로 지으면 _root 와 함께 스프라이트가 사라진다 — 그때 다시 만든다
-            for (int i = _twinSegs.Count - 1; i >= 0; i--)
-                if (_twinSegs[i] == null) { _twinSegs.Clear(); _twinPos.Clear(); _twinSnap = true; break; }
             int n = ob != null ? ob.Count : 0;
+            if (n == 0) return; // 판이 바뀌면 BuildSwapViews에서 모두 비운다.
+
             while (_twinSegs.Count < n)
             {
-                var sr = NewSprite("Twin", 3);
-                sr.sprite = PixelSprites.Drop(0);
-                sr.color = TwinCol;
-                _twinSegs.Add(sr);
-                _twinPos.Add(n > 0 ? CellPos(ob[Mathf.Min(_twinPos.Count, n - 1)]) : Vector2.zero);
+                int i = _twinSegs.Count;
+                _twinSegs.Add(NewSprite("Twin", 3));
+                _twinPos.Add(CellPos(ob[i]));
+                if (i > 0)
+                {
+                    var link = NewSprite("TwinLink", 5);
+                    link.sprite = PixelSprites.Round();
+                    _twinLinks.Add(link);
+                }
+                for (int k = 0; k < 2; k++)
+                {
+                    var bubble = NewSprite("TwinBubble", 7);
+                    bubble.sprite = PixelSprites.Disc();
+                    _twinBubbles.Add(bubble);
+                }
             }
+
+            float age = Time.time - _swapFxAt;
+            float settle = Mathf.Sin(Mathf.Clamp01(age / 0.32f) * Mathf.PI);
+            var tint = Color.Lerp(BodyCol, TwinCol, Mathf.SmoothStep(0f, 1f, age / 0.21f));
             for (int i = 0; i < _twinSegs.Count; i++)
             {
+                var seg = _twinSegs[i];
                 bool on = i < n;
-                _twinSegs[i].enabled = on;
+                seg.enabled = _twinBubbles[2 * i].enabled = _twinBubbles[2 * i + 1].enabled = on;
+                if (i > 0) _twinLinks[i - 1].enabled = false;
                 if (!on) continue;
+
                 Vector2 want = CellPos(ob[i]);
                 _twinPos[i] = _twinSnap ? want : Vector2.MoveTowards(_twinPos[i], want, Time.deltaTime * 9f);
-                _twinSegs[i].transform.position = _twinPos[i];
-                float s = i == 0 ? 0.92f : 0.86f;
-                //  ③ 쉬게 된 쪽이 살짝 움츠러든다
-                float st = (Time.time - _swapFxAt) / 0.3f;
-                if (st >= 0f && st < 1f) s *= 1f - 0.16f * Mathf.Sin(st * Mathf.PI);
-                _twinSegs[i].transform.localScale = new Vector3(s, s, 1);
+
+                // 밑면을 고정하고 교대 직후에만 살짝 눌렀다가 천천히 숨을 쉰다.
+                float breath = Mathf.Sin(Time.time * 1.8f - i * 0.55f);
+                float squash = 0.045f + 0.035f * breath + 0.095f * settle;
+                float w = K.segmentSize * (1f + 0.30f * squash);
+                float h = K.segmentSize * (1f - squash);
+                seg.sprite = PixelSprites.Drop(Mathf.RoundToInt(1f + 14f * squash));
+                seg.color = tint;
+                seg.transform.localScale = new Vector3(w, h, 1f);
+                seg.transform.position = _twinPos[i] + Vector2.up * ((h - K.segmentSize) * 0.5f);
+                TickTwinBubbles(i, seg.transform.position, w, h);
+
+                // 포탈 양쪽의 마디나 나란히 닿은 꼬리와 머리는 잇지 않는다.
+                if (i == 0) continue;
+                int a = ob[i - 1], b = ob[i];
+                if (Mathf.Abs(_L.X(a) - _L.X(b)) + Mathf.Abs(_L.Y(a) - _L.Y(b)) != 1) continue;
+                var prev = _twinSegs[i - 1].transform;
+                var link = _twinLinks[i - 1];
+                link.enabled = true;
+                link.color = tint;
+                FitBodyLink(link, prev.position, seg.transform.position, prev.localScale.x, prev.localScale.y, w, h);
             }
             _twinSnap = false;
 
-            //  머리 마름모 — 조종하는 쪽(UI.cs 열쇠)과 같은 자리·같은 비율, 조금 작고 흐리게
-            if (n == 0) { if (_twinRing != null) _twinRing.enabled = _twinCore.enabled = false; return; }
+            // 열쇠는 몸을 따라 내려앉는다. 빛나는 흰 심 대신 연한 민트색 테만 남긴다.
             if (_twinRing == null)
             {
                 _twinRing = NewSprite("TwinKeyRing", 10);
                 _twinCore = NewSprite("TwinKeyCore", 11);
                 _twinRing.sprite = _twinCore.sprite = PixelSprites.Diamond();
             }
-            _twinRing.enabled = _twinCore.enabled = true;
-            float breathe = 0.5f + 0.5f * Mathf.Sin(Time.time * 1.1f);
-            Vector2 at = _twinPos[0] + new Vector2(0f, 0.14f);
-            _twinRing.transform.position = at;
-            _twinRing.transform.localScale = new Vector3(0.36f, 0.50f, 1f);
-            var rc = TwinKeyRing; rc.a = 0.45f + 0.15f * breathe;
-            _twinRing.color = rc;
-            _twinCore.transform.position = at;
-            _twinCore.transform.localScale = new Vector3(0.36f * 0.52f, 0.50f * 0.52f, 1f);
+            var head = _twinSegs[0].transform;
+            float height = head.localScale.y;
+            _twinRing.transform.position = _twinCore.transform.position = head.position + Vector3.up * (0.12f * height);
+            _twinRing.transform.localScale = new Vector3(0.36f, 0.50f * height, 1f);
+            _twinCore.transform.localScale = new Vector3(0.19f, 0.27f * height, 1f);
+            _twinRing.color = TwinKeyRing;
             _twinCore.color = TwinKeyCore;
+        }
+
+        void TickTwinBubbles(int segment, Vector2 center, float w, float h)
+        {
+            // 동시에 떠오르지 않도록 마디별로 시차를 둔다.
+            for (int k = 0; k < 2; k++)
+            {
+                int index = segment * 2 + k;
+                var bubble = _twinBubbles[index];
+                float t = Mathf.Repeat(Time.time * (0.31f + 0.09f * Hash(index + 5)) + index * 0.41f, 1f);
+                float x = (k == 0 ? -0.24f : 0.23f) + 0.045f * Mathf.Sin(t * 5f + segment);
+                bubble.transform.position = center + new Vector2(x * w, (t - 0.5f) * 0.6f * h);
+                bubble.transform.localScale = Vector3.one * Mathf.Lerp(0.055f, 0.11f, t);
+                var color = TwinCol * 0.55f;
+                color.a = 0.46f * Mathf.Sin(t * Mathf.PI);
+                bubble.color = color;
+            }
         }
     }
 }

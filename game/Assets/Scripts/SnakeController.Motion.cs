@@ -271,25 +271,7 @@ namespace SlimeEscape
                 float span = _slid + 1.5f;
                 float cut = (_slid > 1 && Mathf.Abs(d2.y) < 0.2f) ? span * span : 9f;
                 if (d2.sqrMagnitude > cut) { _links[i].enabled = false; continue; }
-                bool horiz = Mathf.Abs(d2.x) > Mathf.Abs(d2.y);
-
-                //  🔴 **얇은 쪽에 맞춘다.** 굵은 쪽에 맞추면 가는 마디 옆으로
-                //     관이 삐져나와 혹처럼 보인다. 얇은 쪽은 안으로 들어가 안 보인다.
-                float thick = horiz ? Mathf.Min(hA, hB) : Mathf.Min(wA, wB);
-                float len   = horiz ? Mathf.Abs(d2.x) : Mathf.Abs(d2.y);
-
-                //  🔴 가로 이음매는 **밑면을 맞춘다.** 몸이 전부 밑면 기준으로 움직이는데
-                //     이음매만 가운데 기준이면 마디가 눌릴 때 관이 위로 뜬다.
-                Vector2 lp = (ca + cb) * 0.5f;
-                if (horiz)
-                {
-                    float bot = Mathf.Max(yA - hA * 0.5f, yB - hB * 0.5f);
-                    lp.y = bot + thick * 0.5f;
-                }
-                _links[i].transform.position = lp;
-                _links[i].transform.localScale = horiz
-                    ? new Vector3(len + 0.02f, thick, 1)
-                    : new Vector3(thick, len + 0.02f, 1);
+                FitBodyLink(_links[i], ca, cb, wA, hA, wB, hB);
                 _links[i].color = BodyCol;
             }
 
@@ -315,6 +297,31 @@ namespace SlimeEscape
                     _swallow.color = sc2;
                 }
             }
+        }
+
+        // 교대해도 젤리가 한 덩어리로 이어지도록 양쪽에 같은 연결 모양을 쓴다.
+        static void FitBodyLink(SpriteRenderer link, Vector2 ca, Vector2 cb, float wA, float hA, float wB, float hB)
+        {
+            Vector2 d2 = cb - ca;
+            bool horiz = Mathf.Abs(d2.x) > Mathf.Abs(d2.y);
+
+            //  🔴 **얇은 쪽에 맞춘다.** 굵은 쪽에 맞추면 가는 마디 옆으로
+            //     관이 삐져나와 혹처럼 보인다. 얇은 쪽은 안으로 들어가 안 보인다.
+            float thick = horiz ? Mathf.Min(hA, hB) : Mathf.Min(wA, wB);
+            float len   = horiz ? Mathf.Abs(d2.x) : Mathf.Abs(d2.y);
+
+            //  🔴 가로 이음매는 **밑면을 맞춘다.** 몸이 전부 밑면 기준으로 움직이는데
+            //     이음매만 가운데 기준이면 마디가 눌릴 때 관이 위로 뜬다.
+            Vector2 lp = (ca + cb) * 0.5f;
+            if (horiz)
+            {
+                float bot = Mathf.Max(ca.y - hA * 0.5f, cb.y - hB * 0.5f);
+                lp.y = bot + thick * 0.5f;
+            }
+            link.transform.position = lp;
+            link.transform.localScale = horiz
+                ? new Vector3(len + 0.02f, thick, 1)
+                : new Vector3(thick, len + 0.02f, 1);
         }
 
         static float Ease(float t) => 1f - Mathf.Pow(1f - Mathf.Clamp01(t), 3f);
