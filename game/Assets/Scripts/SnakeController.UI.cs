@@ -973,7 +973,9 @@ namespace SlimeEscape
                                 bool lit = s[i] == '★';
                                 var ir = new Rect(x + acc + pad, r.center.y - icon * 0.5f, icon, icon);
                                 var tex = (lit ? PixelSprites.Star() : PixelSprites.StarRing()).texture;
-                                InkRing(ir, tex, lit ? 1f : 0.55f);
+                                // 엔딩 상단은 작은 별 하나라 128px 원본의 굵은 테두리를 굽지 않는다.
+                                if (_allDone && lit) InkBehind(ir, tex, 1f);
+                                else InkRing(ir, tex, lit ? 1f : 0.55f);
                                 Shape(ir, lit ? StarLit : new Color(1f, 1f, 1f, 0.30f), tex);
                             }
                             acc += icon + pad * 2f;

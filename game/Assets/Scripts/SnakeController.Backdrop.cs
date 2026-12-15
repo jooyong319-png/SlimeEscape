@@ -1,76 +1,155 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace SlimeEscape
 {
-    // 🔴 (10-10 디테일 루프) **게임 중 판 바깥** — 전에는 판이 끝나면 굴 바탕색 한 장뿐이었다.
-    //    로비·판 고르기에 깐 흐린 굴(SnakeController.Cave.cs)을 **아주 옅게** 판 뒤에도 깐다.
-    //    판 칸은 불투명이라 맨 뒤 차례(-30)에 두면 판 바깥에만 비친다 — 판 읽기를 방해하면 안 된다.
-    //    덩어리는 판 가장자리에서 떨어뜨려 둔다. 붙이면 EdgeFade 가 녹여 놓은 끝선이 다시 드러난다.
+    // 판 안쪽은 완전히 투명하게 오려 둔 풍경. 굴이 바뀔 때만 그림을 읽고 카메라가 움직여도 격자와 겹치지 않는다.
     public partial class SnakeController
     {
-        class BackBlob { public SpriteRenderer sr; public Vector2 at; public float ph, sp, amp; }
-        readonly List<BackBlob> _backBlobs = new List<BackBlob>();
-        const int BackBlobs = 10, BackGlows = 3;
-        const float BackBlobA = 0.60f, BackGlowA = 0.07f;
+        static readonly string[] Landscapes = {
+            "depths", "depths", "frost", "frost", "fault", "fault", "shrine", "shrine",
+            "vault", "vault", "garden", "garden", "dawn", "night"
+        };
 
-        void BuildBackdrop()
+        // Resources의 .bytes는 PNG다. 웹 빌드에는 압축한 채로 넣고 필요한 장면만 GPU에 올린다.
+        sealed class Landscape
         {
-            _backBlobs.Clear();
-            if (_L == null) return;
-            float W = _L.W, H = _L.H;
-            Vector2 mid = _org + new Vector2(W * 0.5f, -H * 0.5f);
-            int salt = _L.W * 131 + _L.H * 977 + _index * 37;
-            //  굴 돌색을 바탕 쪽으로 — 밝은 덩어리가 아니라 "저 멀리 바위가 있다" 정도
-            var blobCol = Color.Lerp(BgCol, Rock, 0.85f);
+            string _source;
+            public Texture2D Texture { get; private set; }
+            public Sprite Image { get; private set; }
 
-            for (int i = 0; i < BackBlobs + BackGlows; i++)
+            public void Select(string name, bool portrait, bool makeSprite)
             {
-                bool glow = i >= BackBlobs;
-                var sr = NewSprite(glow ? "BackGlow" : "BackBlob", -30);
-                sr.sprite = PixelSprites.Halo();
-                float r = glow ? Mathf.Lerp(3.5f, 5.5f, Hash(salt + i * 41 + 11))
-                               : Mathf.Lerp(2.6f, 4.6f, Hash(salt + i * 43 + 13));
-                //  ⚠️ 판 중심에서 원으로 놓았더니 넓은 판에서는 위아래 덩어리가 화면 밖으로 나갔다 (10-10 화면).
-                //     판 네모(바깥 겹 포함) **둘레를 따라** 놓는다. 끝에서 반지름의 반쯤 떨어뜨린다 —
-                //     Halo 는 가장자리가 아주 옅어서 녹여 놓은 끝선에 안 닿는다.
-                float u = ((i - (glow ? BackBlobs : 0)) + Hash(salt + i * 29 + 7) * 0.8f) / (glow ? BackGlows : BackBlobs) + (glow ? 0.37f : 0f);
-                var at = mid + Perimeter(u - Mathf.Floor(u), W * 0.5f + 1f + r * 0.5f, H * 0.5f + 1f + r * 0.5f);
-                sr.transform.position = new Vector3(at.x, at.y, 0.05f);
-                sr.transform.localScale = new Vector3(r * 2f * Mathf.Lerp(1f, 1.4f, Hash(salt + i * 53 + 19)), r * 2f, 1f);
-                Color c;
-                if (glow) { c = BodyCol; c.a = BackGlowA; }
-                else { c = blobCol; c.a = BackBlobA * Mathf.Lerp(0.7f, 1f, Hash(salt + i * 59 + 23)); }
-                sr.color = c;
-                _backBlobs.Add(new BackBlob
-                {
-                    sr = sr, at = at,
-                    ph = Hash(salt + i * 61 + 29) * 6.283f,
-                    sp = Mathf.Lerp(0.05f, 0.12f, Hash(salt + i * 67 + 31)),
-                    amp = glow ? 0.5f : 0.3f,
-                });
+                string key = portrait ? name + "-tall" : name;
+                if (_source == key && Texture != null) return;
+                var file = Resources.Load<TextAsset>("Scenery/" + key);
+                if (!file) { Debug.LogError("Missing scenery " + key); return; }
+                Clear();
+                Texture = new Texture2D(2, 2, TextureFormat.RGBA32, false)
+                    { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                if (!Texture.LoadImage(file.bytes, true))
+                    throw new System.InvalidOperationException("Scenery " + key);
+                Resources.UnloadAsset(file);
+                _source = key;
+                if (!makeSprite) return;
+                Image = Sprite.Create(Texture, new Rect(0,0,Texture.width,Texture.height),
+                    Vector2.one * .5f, Texture.height, 0, SpriteMeshType.FullRect);
+                Image.hideFlags = HideFlags.HideAndDontSave;
+            }
+
+            public void Clear()
+            {
+                if (Image) Destroy(Image);
+                if (Texture) Destroy(Texture);
+                Image = null; Texture = null; _source = null;
             }
         }
 
-        /// 반너비 hw · 반높이 hh 네모의 둘레 위 한 점 (0~1 → 한 바퀴)
-        static Vector2 Perimeter(float t, float hw, float hh)
+        readonly Landscape _landscape = new Landscape(), _meadow = new Landscape();
+        SpriteRenderer _scenery;
+        readonly SpriteRenderer[] _dust = new SpriteRenderer[24];
+        Material _chamber;
+        Texture2D _distance;
+        int _landChapter;
+        bool _landPortrait;
+
+        // 갈 수 있는 칸의 바깥 모양을 따라 벽을 남긴다. 조각, 금 간 바닥, 얼음과 스위치는
+        // 진행 중 바뀌어도 바탕과 섞이지 않는다. 판을 지을 때 한 번만 계산한다.
+        void ShapeChamber()
         {
-            float d = t * 4f * (hw + hh);
-            if (d < 2f * hw) return new Vector2(-hw + d, hh);           d -= 2f * hw;
-            if (d < 2f * hh) return new Vector2(hw, hh - d);            d -= 2f * hh;
-            if (d < 2f * hw) return new Vector2(hw - d, -hh);           d -= 2f * hw;
-            return new Vector2(-hw, -hh + d);
+            const int margin = 3, scale = 8, radius = scale*5/2;
+            int w = _L.W + 2*margin, h = _L.H + 2*margin;
+            int width = w*scale, height = h*scale;
+            var mask = new Color32[width*height];
+            for (int i=0; i<mask.Length; i++) mask[i].r = 255;
+            for (int cy=0; cy<_L.H; cy++)
+            for (int cx=0; cx<_L.W; cx++)
+            {
+                int cell = cy*_L.W+cx;
+                if (_L.IsWall(cell) && !_L.Ice.Contains(cell)) continue;
+                int x = (margin+cx)*scale, y = (margin+cy)*scale;
+                for (int j=-radius; j<scale+radius; j++)
+                {
+                    float dy = Mathf.Max(0f, Mathf.Abs(j+.5f-scale*.5f)-scale*.5f);
+                    int row = (y+j)*width+x;
+                    for (int k=-radius; k<scale+radius; k++)
+                    {
+                        float dx = Mathf.Max(0f, Mathf.Abs(k+.5f-scale*.5f)-scale*.5f);
+                        int d = Mathf.RoundToInt(Mathf.Sqrt(dx*dx+dy*dy) * (255f/(2.5f*scale)));
+                        if (d < mask[row+k].r) mask[row+k].r = (byte)d;
+                    }
+                }
+            }
+            if (_distance) Destroy(_distance);
+            _distance = new Texture2D(width,height,TextureFormat.RGBA32,false,true)
+                { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            _distance.SetPixels32(mask);
+            _distance.Apply(false,true);
+            if (!_chamber)
+                _chamber = new Material(Resources.Load<Shader>("Scenery/Chamber")) { hideFlags = HideFlags.HideAndDontSave };
+            _chamber.SetTexture("_Distance", _distance);
+            _chamber.SetVector("_Bounds", new Vector4(_org.x-margin, _org.y+margin, 1f/w, -1f/h));
+            _scenery.sharedMaterial = _chamber;
         }
 
-        /// 아주 느리게 흔들린다 — 움직이는 게 눈에 띄면 너무 빠른 것이다
+        void OnDestroy()
+        {
+            if (_distance) Destroy(_distance);
+            if (_chamber) Destroy(_chamber);
+            _landscape.Clear();
+            _meadow.Clear();
+            if (_endTex) Destroy(_endTex);
+        }
+
+        void BuildBackdrop()
+        {
+            _landChapter = ChapterOf(Def);
+            _scenery = NewSprite("Scenery", -1);
+            _landPortrait = _cam.aspect < 1f;
+            SelectScenery();
+            ShapeChamber();
+            for(int i=0; i<_dust.Length; i++)
+            {
+                _dust[i] = NewSprite("CaveDust",0);
+                _dust[i].sprite = PixelSprites.Disc();
+            }
+        }
+
+        void SelectScenery()
+        {
+            _landscape.Select(Landscapes[Mathf.Clamp(_landChapter - 1, 0, Landscapes.Length - 1)], _landPortrait, true);
+            _scenery.sprite = _landscape.Image;
+            // 같은 동굴의 두 번째 구간은 조금 더 환하다. 13굴에서 처음으로 햇빛이 들어온다.
+            float light = _landChapter <= 2 ? .82f : _landChapter % 2 == 0 || _landChapter == CaveDepth ? 1f : .91f;
+            _scenery.color = new Color(light,light,light);
+        }
+
         void TickBackdrop()
         {
-            float now = Time.unscaledTime;
-            foreach (var b in _backBlobs)
+            if (_demo || !_scenery || !_cam) return;
+            float aspect = _cam.aspect;
+            bool tall = aspect < 1f;
+            if (tall != _landPortrait) { _landPortrait = tall; SelectScenery(); }
+            if (!_scenery.sprite) return;
+            float h = _cam.orthographicSize * 2f, w = h * aspect;
+            Vector2 center = _cam.transform.position;
+            _scenery.transform.position = center;
+            _scenery.transform.localScale = new Vector3(w / _scenery.sprite.bounds.size.x, h, 1);
+            bool ice = _landChapter == 3 || _landChapter == 4;
+            bool sun = _landChapter >= 11 && _landChapter <= CaveDepth;
+            Color glow = ice ? C32(0xbae5ff) : sun ? C32(0xffedbb) : C32(0xcac7f2);
+            for (int i=0; i<_dust.Length; i++)
             {
-                if (b.sr == null) continue;
-                var p = b.at + new Vector2(Mathf.Sin(now * b.sp + b.ph) * b.amp, Mathf.Sin(now * b.sp * 0.7f + b.ph * 1.3f) * b.amp * 0.5f);
-                b.sr.transform.position = new Vector3(p.x, p.y, 0.05f);
+                int k = 117*i + _landChapter*31;
+                float t = Mathf.Repeat(Time.unscaledTime * (.022f + Hash(k)*.036f) + Hash(k+2), 1f);
+                float x = Hash(k+5) + Mathf.Sin(t*7+i)*.018f;
+                var pt = center + new Vector2(w*(x-.5f), h*(ice ? .5f-t : t-.5f));
+                var pos = pt - _org;
+                _dust[i].enabled = pos.x < -.4f || pos.x > _L.W+.4f || pos.y > .4f || pos.y < -_L.H-.4f;
+                if (!_dust[i].enabled) continue;
+                _dust[i].transform.position = pt;
+                _dust[i].transform.localScale = Vector3.one * Mathf.Min(w,h) * (.002f + .003f*Hash(k+1));
+                glow.a = (ice || sun ? .48f : .28f) * Mathf.Sin(t * Mathf.PI);
+                _dust[i].color = glow;
             }
         }
     }

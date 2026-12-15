@@ -4,6 +4,14 @@
 
 저장소의 `play.cmd`로 실행한다. 이전에 실행해 뒀다면 [게임 열기](http://127.0.0.1:8777/)로 접속한다. 조작법과 명령은 [README](../README.md)에 있다.
 
+## 2026-12-15 · 굴 풍경과 지상 엔딩
+
+본편과 도전의 풍경은 [[design-lineage]]에 정리했다. 배경 변경 직전의 커밋은 `aac6499`다. 판과 저장 형식은 같다.
+
+`game/Assets/Resources/Scenery`의 `.bytes`는 가로·세로용 PNG다. 평소에는 저장소 안의 그림을 그대로 쓴다. 그림을 바꿀 때만 Node에서 `@napi-rs/canvas@0.1.100`을 준비하고 저장소 루트에서 `node tools/paint-scenes.cjs`를 실행한다. `-tall` 파일은 세로 화면용이다. 각 장면은 필요할 때 불러온다.
+
+로컬에서 `build/SlimeEscape-caves.png`로 1-7, 1-23, 1-38, 1-85를 비교하고 `build/SlimeEscape-ending.gif`로 본편 친구를 모두 구한 엔딩을 확인할 수 있다. 두 파일은 배포 ZIP에서 제외했다.
+
 ## 2026-12-15 · 유적 장치 디자인 변경
 
 상자, 포탈, 스위치와 반전 블록을 수정했다. [[design-lineage]]에 문양과 작동 표시를 정한 이유를 기록했다. 로컬의 변경 전후 비교는 `build/SlimeEscape-before-after.gif`에 있고, 촬영 전 소스와 웹 빌드는 `build/backups/SlimeEscape-before-relics-20261215-101119.zip`에 있다. 둘 다 배포용 ZIP과 분리했다.

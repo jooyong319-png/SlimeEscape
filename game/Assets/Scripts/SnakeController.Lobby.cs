@@ -320,13 +320,21 @@ namespace SlimeEscape
             Shape(new Rect(capR.x + 3f, capR.y + 1f, capR.width - 6f, Mathf.Max(1.5f, capH * 0.16f)), hi, Solid(Color.white));
         }
 
+        // 작은 장식을 수십 개 그리는 엔딩에서 픽셀마다 고리를 새로 구우면
+        // 첫 등장 때 오래 멈춘다. 불투명한 친구는 같은 모양을 조금 크게 깔아 테를 낸다.
+        void PalOutline(Rect r, Texture2D tex, float a)
+        {
+            if (_allDone) InkBehind(r, tex, a);
+            else InkRing(r, tex, a);
+        }
+
         /// 친구 한 마리 (화면 좌표). bottom = 발 닿는 높이
         void PalDraw(float cx, float bottom, float R, Color tint, string feat, float sq, float look, bool blink, float a, float sway = 0f)
         {
             float bw = R * 2f * (1f + sq), bh = R * 1.84f * (1f - sq);
             var body = new Rect(cx - bw * 0.5f, bottom - bh, bw, bh);
             var drop = PixelSprites.Drop(0).texture;
-            InkRing(body, drop, a);
+            PalOutline(body, drop, a);
             var t = tint; t.a = a;
             Shape(body, t, drop);
             float topY = body.y;
@@ -357,7 +365,7 @@ namespace SlimeEscape
                 {
                     var lr = new Rect(cx + R * 0.05f, topY - R * 0.32f, R * 0.70f, R * 0.32f);
                     GUIUtility.RotateAroundPivot(-32f, lr.center);
-                    InkRing(lr, disc, a); Shape(lr, leaf, disc);
+                    PalOutline(lr, disc, a); Shape(lr, leaf, disc);
                     break;
                 }
                 case "sprout":
@@ -376,7 +384,7 @@ namespace SlimeEscape
                 {
                     var hr = new Rect(cx - R * 0.14f, topY - R * 0.42f, R * 0.28f, R * 0.58f);
                     var hc = new Color(0.85f, 0.87f, 0.89f, a);
-                    InkRing(hr, dia, a); Shape(hr, hc, dia);
+                    PalOutline(hr, dia, a); Shape(hr, hc, dia);
                     break;
                 }
                 case "bow":
@@ -385,7 +393,7 @@ namespace SlimeEscape
                     for (int s = -1; s <= 1; s += 2)
                     {
                         var br = new Rect(cx + (s < 0 ? -R * 0.46f : R * 0.04f), topY - R * 0.20f, R * 0.42f, R * 0.30f);
-                        InkRing(br, dia, a); Shape(br, bc, dia);
+                        PalOutline(br, dia, a); Shape(br, bc, dia);
                     }
                     break;
                 }

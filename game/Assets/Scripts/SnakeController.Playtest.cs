@@ -52,7 +52,14 @@ namespace SlimeEscape
                     ReadRecords(WriteRecords(), false);
                     Check(NextUncleared() == 9 && Stars(_set.levels[0]) == 3 && !Cleared("1-7") && !Cleared("1-8"), "old stars");
                     ReadRecords("", false);
-                    Check(!HasSave && NextUncleared() == 0, "empty progress");
+                    Check(!HasSave && NextUncleared() == 0 && CountRescued() == 0, "empty progress");
+                    foreach (string key in new System.Collections.Generic.HashSet<string>(Landscapes) { "meadow" })
+                    foreach (string suffix in new[] { "", "-tall" })
+                    {
+                        var png = Resources.Load<TextAsset>("Scenery/" + key + suffix);
+                        Check(png && png.bytes.Length > 0, "missing background " + key + suffix);
+                        Resources.UnloadAsset(png);
+                    }
                     ToggleChallenge();
                     Check(MenuTarget() == _storyCount, "first challenge");
                     MenuPage(1);
@@ -96,6 +103,7 @@ namespace SlimeEscape
                     SwapKeyPressed();
                     Check(ExplainPad && _st == start && _steps == 0 && _undo.Count == 0, "pad key changed play");
                 }
+                Check(_scenery && _scenery.sprite && _distance && _chamber, "chamber");
                 Check(_boxViews.Count == _st.Bx.Count && _ports.Count == _L.Portal.Count, "object views");
                 foreach (var port in _ports)
                     Check(!port.vortex.enabled && !port.ripple.enabled, "unlit portal");
@@ -130,6 +138,12 @@ namespace SlimeEscape
                 if (previous == _storyCount - 1)
                 {
                     Check(_allDone && !_result, "no ending");
+                    Check(RescuedCount() == _storyCount && _rescuedIdx.Contains(previous), "ending friends");
+                    Check(!_guideCam.enabled && _guide._st.Length == 1 && _guide._demoKeys.Length == 0, "ending hero");
+                    _guide.Animate(0f);
+                    _guide.LateUpdate();
+                    Check(_guide._segs[0].enabled && _guide._segInk[0].enabled && _guide._keyCore.enabled
+                          && _guide._bubbles.Exists(b => b.sr.enabled), "ending hero layers");
                     _wonAt = Time.time - 10f;
                     Update();
                     Check(_allDone && !_result, "ending re-opened result");
@@ -142,6 +156,7 @@ namespace SlimeEscape
                 {
                     Check(_menu && !_allDone && _menuCh != Challenge, "challenge overflow");
                     Check(NextUncleared() == _storyCount - 1 && _recs.Count == _set.levels.Length, "progress");
+                    Check(CountRescued() == _set.levels.Length, "all friends");
                     Debug.Log($"[CampaignTest] PASS {_recs.Count} levels, {_storyCount} story, {_recs.Count - _storyCount} challenge");
                     EditorApplication.update -= CheckNextLevel;
                     EditorApplication.Exit(0);

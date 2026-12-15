@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace SlimeEscape
@@ -12,16 +11,36 @@ namespace SlimeEscape
         float _endAt = -1f;        // 엔딩이 처음 그려진 시각
         bool _endTable;            // 기록 표로 넘어갔나
         Texture2D _endTex;
-        string _endKey;
+        Vector2Int _endSize;
+        System.Collections.IEnumerator _endRows;
         float[] _endFloor;         // 화면 x 마다 바닥 높이
 
-        const float EndWalk = 7.5f;      // 다 걸어 나가는 데 걸리는 시간
+        const float EndFriendScale = .8f;  // 엔딩에서만 친구를 줄인다. 주인공과 기록 아이콘은 원래 크기다.
+        const float EndWalk = 5.5f;
+        const float Daybreak = EndWalk + .55f;
+        const float OutsideTime = 7.5f;
 
-        /// 굴 끝 · 출구 빛 배경 (화면 크기마다 한 장)
-        Texture2D EndingTex(int w, int h)
+        // 마지막 판에서 미리 그려 둔다. 브라우저의 메인 스레드를 한 번에 점유하지 않도록
+        // 프레임마다 약 3ms만 쓴다. 그리는 도중 기기를 돌리면 새 크기로 다시 시작한다.
+        void PrepareExit(int w, int h, bool finish = false)
         {
-            string key = w + "x" + h;
-            if (_endTex != null && _endKey == key) return _endTex;
+            if (w < 1 || h < 1) return;
+            var size = new Vector2Int(w,h);
+            if (_endSize != size || (_endRows == null && !_endTex))
+            {
+                _endSize = size;
+                _endRows = BakeExit(w, h);
+            }
+            if (_endRows == null) return;
+            double until = Time.realtimeSinceStartupAsDouble + .003;
+            do
+            {
+                if (!_endRows.MoveNext()) { _endRows = null; break; }
+            } while (finish || Time.realtimeSinceStartupAsDouble < until);
+        }
+
+        System.Collections.IEnumerator BakeExit(int w, int h)
+        {
             float sc = Mathf.Min(1f, 1024f / Mathf.Max(w, h));   // (10-20 루프 40) 2048 → 1024: 1920x1080 에서 굽는 데 0.4~0.6초(쪽 넘길 때마다 멈칫). 부드러운 그림이라 늘려 그려도 티가 안 난다
             int W = Mathf.Max(8, Mathf.RoundToInt(w * sc)), H = Mathf.Max(8, Mathf.RoundToInt(h * sc));
             float s = Mathf.Max(W, H) / 48f;
@@ -43,6 +62,8 @@ namespace SlimeEscape
             float inkW = Mathf.Max(1.5f, s * 0.15f);
             var px = new Color32[W * H];
             for (int y = 0; y < H; y++)
+            {
+                if (y > 0) yield return null;
                 for (int x = 0; x < W; x++)
                 {
                     float scl = x + 1 < W ? ceil[x + 1] - ceil[x] : 0f, sfl = x + 1 < W ? flo[x + 1] - flo[x] : 0f;
@@ -76,6 +97,7 @@ namespace SlimeEscape
                     c.a = 1f;
                     px[(H - 1 - y) * W + x] = c;
                 }
+            }
             if (_endTex == null || _endTex.width != W || _endTex.height != H)
             {
                 if (_endTex != null) Destroy(_endTex);
@@ -84,10 +106,8 @@ namespace SlimeEscape
             }
             _endTex.SetPixels32(px);
             _endTex.Apply();
-            _endKey = key;
             _endFloor = new float[Mathf.Max(1, w)];
             for (int x = 0; x < _endFloor.Length; x++) _endFloor[x] = flo[Mathf.Clamp((int)(x * sc), 0, W - 1)] / sc;
-            return _endTex;
         }
 
         /// (10-19 루프 24) 굴 깊은 곳(왼쪽)은 어둡게, 출구 빛 가까이는 따뜻한 빛을 받아 밝게.
@@ -112,6 +132,7 @@ namespace SlimeEscape
 
         void LeaveEnding(bool title)
         {
+            _meadow.Clear();
             _allDone = _endTable = false;
             _title = title; _menu = !title;
             _menuCh = ChapterOf(_set.levels[NextUncleared()]);
@@ -120,7 +141,7 @@ namespace SlimeEscape
 
         void EndingSummary(float w, float h)
         {
-            GUI.DrawTexture(new Rect(0, 0, w, h), EndingTex((int)w, (int)h));
+            MeadowBackdrop(w, h);
             Tex(new Rect(0, 0, w, h), new Color(0.03f, 0.05f, 0.08f, 0.80f));
             float u = Mathf.Clamp(Mathf.Min(h / 600f, w / 500f), 0.62f, 1.8f);
             float width = Mathf.Min(444f * u, w - 30f);
@@ -162,7 +183,6 @@ namespace SlimeEscape
         {
             if (_endAt < 0f) _endAt = Time.unscaledTime;
             float t = Time.unscaledTime - _endAt;
-            GUI.DrawTexture(new Rect(0, 0, w, h), EndingTex((int)w, (int)h));
 
             //  누르면 기록 표 (걸어 나가는 걸 조금은 보게 1.5초 뒤부터)
             var ev = Event.current;
@@ -171,73 +191,35 @@ namespace SlimeEscape
             if (ev != null && ev.type != EventType.Repaint) return;
 
             int n = RescuedCount();
+            if (t >= Daybreak)
+            {
+                if (t >= Daybreak + OutsideTime) _endTable = true;
+                MeadowScene(w, h, t - Daybreak, n);
+                return;
+            }
+            PrepareExit((int)w, (int)h, true);
+            GUI.DrawTexture(new Rect(0, 0, w, h), _endTex);
             int shown = Mathf.Min(n, 10);
             float R = Mathf.Clamp(Mathf.Min(w, h) * 0.034f, 12f, 40f);
-            float gap = R * 2.6f;
+            float friendRadius = R * EndFriendScale;
+            float gap = friendRadius * 2.6f;
             //  줄 전체가 왼쪽 밖에서 들어와 오른쪽 출구 빛 속으로 — 맨 앞이 슬라임
             float lead = Mathf.Lerp(-w * 0.10f, w * 1.10f, Mathf.Clamp01(t / EndWalk));
             //  친구들 (뒤에서부터 그려 앞이 위로)
             for (int i = shown - 1; i >= 0; i--)
             {
-                float x = lead - R * 2.0f * (1f + 0.93f * 2f) - R * 1.4f - i * gap;   // 슬라임 마디 셋 뒤부터
+                float x = lead - (R - friendRadius) - (i + 1) * gap;
                 if (x < -R * 2f || x > w + R * 2f) continue;
                 int li = i < _rescuedIdx.Count ? _rescuedIdx[i] : i;
                 var tint = FriendTints[Mathf.Abs(li) % FriendTints.Length];
                 string feat = Feats[Mathf.Abs(li * 7 + 3) % Feats.Length];
                 float ph = t * 7f + i * 1.3f;
-                float hop = Mathf.Abs(Mathf.Sin(ph)) * R * 0.45f;
-                float sq = hop < R * 0.05f ? 0.12f : 0f;
+                float hop = Mathf.Abs(Mathf.Sin(ph)) * friendRadius * 0.45f;
+                float sq = hop < friendRadius * 0.05f ? 0.12f : 0f;
                 float a = EndFade(x, w);
-                PalDraw(x, EndFloorAt(x) + R * 0.05f - hop, R * (1f + i * 0.015f), EndLit(tint, x, w), feat, sq, 1f, false, a, -Mathf.Cos(ph) * 6f);
+                PalDraw(x, EndFloorAt(x) + friendRadius * 0.05f - hop, friendRadius, EndLit(tint, x, w), feat, sq, 1f, false, a, -Mathf.Cos(ph) * 6f);
             }
-            //  슬라임 — 맨 앞. (10-19 루프 23) 넓적한 덩어리 하나였다 → **게임 속과 같은 마디 셋**
-            //     (밑이 퍼진 둥근 네모 · 이음매로 붙음) + 머리에 빛나는 마름모 열쇠. 마디가 차례로 꿈틀대며 간다
-            {
-                float x = lead;
-                float a = EndFade(x, w);
-                float cell = R * 2.0f, step = cell * 0.93f;   // 친구와 같은 크기 · 게임 속처럼 거의 붙게
-                if (x > -step * 3f && a > 0.01f)
-                {
-                    const int n2 = 3;
-                    var segs = new Rect[n2];
-                    for (int i = 0; i < n2; i++)
-                    {
-                        float sx = x - step * i - cell;
-                        float hop = Mathf.Max(0f, Mathf.Sin(t * 6f - i * 0.9f)) * R * 0.16f;
-                        float sq = hop < R * 0.02f ? 0.06f : 0f;
-                        segs[i] = new Rect(sx - cell * sq * 0.5f, EndFloorAt(sx + cell * 0.5f) - cell * (1f - sq) - hop + R * 0.05f, cell * (1f + sq), cell * (1f - sq));
-                    }
-                    var drop = PixelSprites.Drop(PixelSprites.DropLevels - 1).texture;
-                    var bc = EndLit(BodyCol, x - step, w); bc.a = a;
-                    for (int i = 0; i < n2; i++) InkRing(segs[i], drop, a);
-                    for (int i = 0; i < n2; i++) Shape(segs[i], bc, drop);
-                    //  이음매 — 마디 사이 틈을 메운다 (게임 속 이음매와 같은 일)
-                    for (int i = 0; i + 1 < n2; i++)
-                    {
-                        Rect p = segs[i], q = segs[i + 1];
-                        float top = Mathf.Max(p.y, q.y) + cell * 0.18f, bot = Mathf.Min(p.yMax, q.yMax) - cell * 0.12f;
-                        if (bot > top) Shape(new Rect(q.center.x, top, p.center.x - q.center.x, bot - top), bc, Solid(Color.white));
-                    }
-                    //  머리 열쇠: 빛 · 테 · 속 (게임 속 KeyUp 과 같은 비율 · 같은 번쩍임)
-                    var hd = segs[0];
-                    float spark = Mathf.Exp(-Mathf.Repeat(t, KeyBlink) * 7f), breathe = 0.5f + 0.5f * Mathf.Sin(t * 2.3f);
-                    float lit = Mathf.Max(spark, 0.22f * breathe);
-                    var kc = new Vector2(hd.center.x + cell * 0.06f, hd.center.y - cell * 0.10f);
-                    float kw = 0.42f * cell * (1f + 0.05f * lit), kh = 0.58f * cell * (1f + 0.08f * lit);
-                    var gc = CoreCol; gc.a = (0.10f + 0.26f * lit) * a;
-                    Shape(new Rect(kc.x - kh * 0.95f, kc.y - kh * 0.95f, kh * 1.9f, kh * 1.9f), gc, PixelSprites.Disc().texture);
-                    var rc = Color.Lerp(CoreRing, CoreCol, 0.35f + 0.65f * lit); rc.a *= a;
-                    Shape(new Rect(kc.x - kw * 0.5f, kc.y - kh * 0.5f, kw, kh), rc, PixelSprites.Diamond().texture);
-                    var cc = Color.Lerp(CoreCol, Color.white, 0.75f * lit); cc.a *= a;
-                    Shape(new Rect(kc.x - kw * 0.26f, kc.y - kh * 0.26f, kw * 0.52f, kh * 0.52f), cc, PixelSprites.Diamond().texture);
-                }
-            }
-            //  다 나간 뒤 화면이 따뜻한 빛으로 번진다
-            if (t > EndWalk - 1f)
-            {
-                float u = Mathf.Clamp01((t - (EndWalk - 1f)) / 2.2f);
-                Tex(new Rect(0, 0, w, h), new Color(1f, 0.97f, 0.90f, 0.85f * u * u * (3f - 2f * u)));
-            }
+            DrawLeader(lead, w, t, R);
 
             //  위 가운데 — 구한 친구 수 · 별 수 (축하 글자 없이 숫자만)
             {
@@ -256,15 +238,161 @@ namespace SlimeEscape
                 InkText(new Rect(pr.x + pad + ic + 6f, pr.y, fw + 4f, phh), fs, st, new Color(0.90f, 0.93f, 0.91f, 1f), 1f);
                 StarText(new Rect(pr.x + pad + ic + 6f + fw + pad * 1.4f, pr.y, sw, phh), ss, st, new Color(0.90f, 0.93f, 0.91f, 1f), true, true);
             }
-            if (t >= EndWalk + 1.5f) { _endTable = true; return; }
             //  아래 — 작게 다음 할 일 (2.5초 뒤)
             if (t > 2.5f)
             {
                 var hs = new GUIStyle(_sSmall) { alignment = TextAnchor.MiddleCenter };
                 float ha = Mathf.Clamp01((t - 2.5f) / 0.8f);
-                SetTextCol(hs, t > EndWalk ? new Color(0.25f, 0.27f, 0.28f, ha) : new Color(1f, 1f, 1f, 0.58f * ha));
+                SetTextCol(hs, new Color(1f, 1f, 1f, 0.58f * ha));
                 GUI.Label(new Rect(0, h - 34f * _uiScale, w, 22f * _uiScale), Touchy ? "화면을 누르면 기록 보기" : "아무 키나 누르면 기록 보기", hs);
             }
+            Sunlight(w, h, Mathf.InverseLerp(EndWalk - 1f, Daybreak, t));
+        }
+
+        // 타이틀 시범을 시작 칸에 세워 둔다. 판과 카메라를 노출하지 않고
+        // 본편의 Animate, FaceUp, LateUpdate가 만든 한 칸짜리 주인공만 가져온다.
+        void PrepareEndingHero()
+        {
+            _guideCam.enabled = false;
+            _guideSlide = -1; // 다음 타이틀이나 도움말은 자기 판과 입력을 다시 설정한다.
+            _guide.DemoEdge = null;
+            _guide.SetupDemo(_guideCam, TitleMap, "", _gravity);
+            _guide._bornAt = Time.time - BornTime;
+            _guide._lookNow = _guide._lookDir = Vector2.right;
+        }
+
+        void DrawLeader(float x, float w, float t, float radius, float floor = -1f)
+        {
+            bool outside = floor >= 0f;
+            float a = outside ? 1f : EndFade(x, w);
+            if (x < -2f * radius || a <= .01f) return;
+
+            float ground = outside ? floor : EndFloorAt(x);
+            float hop = radius * .45f * Mathf.Abs(Mathf.Sin(t * 7f + 1.3f));
+            if (outside)
+            {
+                float phase = Mathf.Repeat(t * 1.65f, 1f);
+                hop = radius * Arc(phase) * (t < 2.15f ? 1.17f : .25f);
+                hop += radius * 1.45f * Arc((t - 4.87f) / .69f);
+                GrassShadow(x, ground, radius, hop, 1f);
+            }
+
+            // 판의 한 칸을 화면에 옮긴다. 바닥을 기준으로 맞추면 출렁여도 발이 뜨지 않는다.
+            var hero = _guide;
+            float pixels = radius * 2f;
+            var anchor = hero._segPos[0] - Vector2.up * (hero.K.segmentSize * .5f);
+            void Draw(SpriteRenderer part)
+            {
+                if (!part || !part.enabled || !part.sprite) return;
+                var tr = part.transform;
+                Vector2 offset = (Vector2)tr.position - anchor;
+                Vector2 size = (Vector2)tr.localScale * pixels;
+                var rect = new Rect(x + offset.x * pixels - size.x * .5f,
+                                    ground - hop - offset.y * pixels - size.y * .5f, size.x, size.y);
+                var color = part.color;
+                color.a *= a;
+                Shape(rect, color, part.sprite.texture);
+            }
+
+            if (hero._segInk.Count > 0) Draw(hero._segInk[0]);
+            Draw(hero._segs[0]);
+            foreach (var b in hero._bubbles) Draw(b.sr);
+            foreach (var p in hero._puffs) Draw(p.sr);
+            Draw(hero._keyGlow);
+            Draw(hero._keyRing);
+            Draw(hero._keyCore);
+        }
+
+        static float Arc(float phase) => Mathf.Max(0f, 4f * phase * (1f - phase));
+
+        void Sunlight(float w, float h, float alpha)
+        {
+            if (alpha > 0f) Tex(new Rect(0, 0, w, h), new Color(1f, .97f, .90f, Mathf.SmoothStep(0f, 1f, alpha)));
+        }
+
+        void MeadowBackdrop(float w, float h)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            _meadow.Select("meadow", w < h, false);
+            GUI.DrawTexture(new Rect(0, 0, w, h), _meadow.Texture);
+            // 빛은 배경에, 해는 화면 위에 그려 긴 화면에서도 둥글게 유지한다.
+            float r = Mathf.Min(w,h)*.092f;
+            Dot(new Rect(w*.68f-r, h*.29f-r, 2f*r, 2f*r), C32(0xfff9d4));
+        }
+
+        void GrassShadow(float x, float y, float r, float hop, float a)
+        {
+            float width = r * Mathf.Lerp(1f, .63f, hop / (r * 1.6f));
+            Shape(new Rect(x-width, y-r*.18f, width*2f, r*.42f),
+                  new Color(.07f,.22f,.22f,.38f*a), PixelSprites.Disc().texture);
+        }
+
+        // 실제 구조한 친구들만 등장한다. 늦게 나오는 친구부터 입구 가까이에 자리를 잡고
+        // 다 모이고 나면 왼쪽에서 오른쪽으로 한 번에 뛰어오른다.
+        void MeadowScene(float w, float h, float t, int n)
+        {
+            MeadowBackdrop(w, h);
+            float unit = Mathf.Min(w,h);
+            for (int i=0; i<32; i++)
+            {
+                float f = Mathf.Repeat(Hash(i+761) + t*(.06f+.05f*Hash(i+73)), 1f);
+                float x = w*(Hash(11*i+21) + .03f*Mathf.Sin(t+i));
+                float y = h*(.87f - f*.67f);
+                float r = unit*(.0018f+.0028f*Hash(i+98));
+                Shape(new Rect(x-r, y-r, r*2f, r*2f), new Color(1f,1f,.82f, .75f*Mathf.Sin(f*Mathf.PI)), PixelSprites.Disc().texture);
+            }
+
+            // 가로·세로 화면 모두 뒤쪽 친구의 얼굴이 보이게 줄 수와 간격을 정한다.
+            int rows = Mathf.Clamp(Mathf.RoundToInt(Mathf.Sqrt(n * .29f * h/w)), 1, Mathf.Max(1, n/3));
+            float hero = .039f * unit;
+            // 앞줄은 양쪽에 나눠서 주인공이 뛰어오를 자리까지 비워 둔다.
+            float gap = hero * 3.45f;
+            int perSide = Mathf.Max(1, Mathf.RoundToInt(.5f * n / rows * (1f - gap / (.78f * w))));
+            int front = rows == 1 ? 0 : 2 * perSide;
+            int back = n-front, backRows = Mathf.Max(1, rows-1);
+            for (int row=0; row<rows && n > 0; row++)
+            {
+                bool split = row == backRows;
+                int first = back*row/backRows;
+                int count = split ? front : back*(row+1)/backRows-first;
+                float depth = rows == 1 ? .52f : row/(rows-1f);
+                float spacing = Mathf.Min((.78f*w - (split ? gap : 0f))/count, unit*.119f);
+                float size = Mathf.Min(spacing*.342f, Mathf.Min(unit*.036f, h*.085f/rows)) * (.87f+.18f*depth);
+                for (int j=0; j<count; j++)
+                {
+                    int li = _rescuedIdx[first+j];
+                    float seed = Hash(131*li + 9);
+                    float r = size * (.92f + .14f*seed) * EndFriendScale;
+                    float column = j - .5f*(count-1);
+                    float goal = w*.515f + spacing*(column + (split ? 0f : .31f*(row%2)) + .27f*(seed-.5f));
+                    if (split) goal += (j < count/2 ? -.5f : .5f)*gap;
+                    float curve = Mathf.Sin(9f*goal/w + row*.53f);
+                    float floor = h*Mathf.Lerp(.71f, .89f, depth) + r*(.93f*curve + .59f*Mathf.Sin(j*2.4f+row));
+                    float start = .24f + (1f-goal/w)*1.56f + .32f*depth + .40f*seed;
+                    float age = t - start;
+                    if (age <= 0f) continue;
+                    float u = Mathf.Clamp01(age / (1.43f + 1.28f*goal/w + .48f*seed));
+                    float progress = 1f-(1f-u)*(1f-u);
+                    // 가까운 친구도 가끔 크게 뛰어놀고, 뛰어오른 만큼 옆으로 이동한다.
+                    float play = Mathf.Sin((t+li)*(1.2f+seed));
+                    float x = Mathf.Lerp(.064f*w, goal + play*r*.27f, progress);
+                    float y = Mathf.Lerp(.839f*h, floor, progress);
+                    float phase = Mathf.Repeat(age*(1.74f+.63f*seed),1f);
+                    float leap = Arc((t-4.08f-1.5f*goal/w)/.63f);
+                    float bounce = .27f + .28f*seed + .83f*Mathf.Pow(Mathf.Abs(play), 6f);
+                    float hop = r*(Arc(phase)*Mathf.Lerp(1.54f,bounce,progress) + leap*1.9f);
+                    float sq = .15f*Mathf.Clamp01(1f-hop/(r*.35f)) - leap*.065f;
+                    float a = Mathf.Clamp01(age*6f);
+                    float look = Mathf.Lerp(1f, goal > w*.53f ? -.76f : .76f, u);
+                    GrassShadow(x,y,r,hop,a);
+                    PalDraw(x, y-hop, r, FriendTints[li % FriendTints.Length], Feats[(li*7+3) % Feats.Length],
+                        sq, look, Mathf.Repeat(t+seed*4f,3.1f)<.09f, a, (phase-.5f)*13f);
+                }
+            }
+            float run = Mathf.Clamp01(t / 2.16f);
+            float lead = Mathf.Lerp(w*.082f, w*.515f, 1f-(1f-run)*(1f-run));
+            DrawLeader(lead, w, t, hero, h*.941f);
+            Sunlight(w, h, 1f - t/.62f);
         }
     }
 }

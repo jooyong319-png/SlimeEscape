@@ -1009,7 +1009,8 @@ namespace SlimeEscape
             _result = false;
             if (LastChallenge) { ResultMenu(); _menuCh = ChapterOf(_set.levels[NextUncleared()]); _menuPage = -1; return; }
             if (!LastStory) { Load(_index + 1); return; }
-            EndRun(); _allDone = true; _endTable = false; _endAt = -1f;
+            EndRun(); _allDone = true; _endTable = false; _endAt = -1f; _rescuedAt = -9f;
+            PrepareEndingHero();
         }
 
         // 🔴 소리 파일을 두지 않는다 — 그때그때 만들어 쓴다. 빌드에 자산이 안 붙는다.

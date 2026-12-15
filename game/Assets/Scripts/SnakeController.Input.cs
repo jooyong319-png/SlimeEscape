@@ -26,6 +26,8 @@ namespace SlimeEscape
             { LoadProgress(); Load(_index); _guideSlide = -1; }   // 시범도 다시 세우게 한다 (int 라 -2 로 남아 있다)
 
             if (!_demo && _cam != null) _cam.enabled = !(_title || _settings || _menu);
+            if (!_demo && LastStory && !_title && !_settings && !_menu && !_allDone)
+                PrepareExit(Screen.width, Screen.height);
 
             //  타이틀·설정에서는 판 입력을 안 받는다. 화살표를 눌러도 슬라임이 움직이면 안 된다.
             if (!_demo && (_title || _settings))
