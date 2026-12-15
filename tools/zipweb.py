@@ -10,37 +10,39 @@
 
    python tools/zipweb.py
 """
-import os, sys, zipfile
+from pathlib import Path
+import zipfile
 
-SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'build', 'web')
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'build', 'SlimeEscape-web.zip')
-SRC = os.path.normpath(SRC); OUT = os.path.normpath(OUT)
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / 'build' / 'web'
+OUT = SRC.parent / 'SlimeEscape-web.zip'
+FONTS = ROOT / 'game' / 'Assets' / 'Resources' / 'Fonts'
+REQUIRED = {'index.html', 'TemplateData/icon.png', 'Build/web.loader.js',
+            'Build/web.framework.js', 'Build/web.data', 'Build/web.wasm'}
 
-if not os.path.isfile(os.path.join(SRC, 'index.html')):
-    print('index.html 이 없다:', SRC); sys.exit(1)
+files = {p.relative_to(SRC).as_posix(): p for p in SRC.rglob('*') if p.is_file()}
+missing = REQUIRED - files.keys()
+if missing:
+    raise SystemExit(f"웹 빌드에 빠진 파일이 있습니다. {sorted(missing)}")
 
-if os.path.exists(OUT):
-    os.remove(OUT)
+for name in ('OFL.txt', 'OFL-Jua.txt'):
+    files['Licenses/' + name] = FONTS / name
 
-n = 0
-with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-    for root, dirs, files in os.walk(SRC):
-        for f in files:
-            full = os.path.join(root, f)
-            #  🔴 zip 안 경로는 **반드시 슬래시**로
-            rel = os.path.relpath(full, SRC).replace(os.sep, '/')
-            z.write(full, rel)
-            n += 1
+# 직전 배포본은 새 파일을 검증한 뒤에만 교체한다.
+temp = OUT.with_suffix('.zip.tmp')
+try:
+    with zipfile.ZipFile(temp, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for name, src in sorted(files.items()):
+            archive.write(src, name)
+    with zipfile.ZipFile(temp) as archive:
+        if set(archive.namelist()) != files.keys() or any('\\' in n for n in archive.namelist()):
+            raise SystemExit("ZIP 경로를 확인하세요.")
+        bad = archive.testzip()
+        if bad is not None:
+            raise SystemExit(f"압축 파일 손상 {bad}")
+    temp.replace(OUT)
+finally:
+    temp.unlink(missing_ok=True)
 
-#  🔴 묶고 나서 **정말 슬래시인지 확인한다.** 안 그러면 또 같은 데서 넘어진다.
-with zipfile.ZipFile(OUT) as z:
-    names = z.namelist()
-bad = [x for x in names if '\\' in x]
-if bad:
-    print('🔴 역슬래시가 남았다:', bad[:3]); sys.exit(1)
-if 'index.html' not in names:
-    print('🔴 index.html 이 zip 뿌리에 없다 — itch 가 못 찾는다'); sys.exit(1)
-
-mb = os.path.getsize(OUT) / 1024.0 / 1024.0
-print('파일 %d개 · %.1f MB → %s' % (n, mb, OUT))
-print('뿌리에 index.html 있음 · 경로 구분자 전부 슬래시')
+print(f"파일 {len(files)}개 · {OUT.stat().st_size / (1024 ** 2):.1f} MB → {OUT}")
+print('index.html · 웹 빌드 · 글꼴 라이선스 · 경로와 무결성 확인 완료')

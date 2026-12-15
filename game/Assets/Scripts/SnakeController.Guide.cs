@@ -117,36 +117,15 @@ namespace SlimeEscape
                     "##...",
                     "##.+.",
                     "#####" },
-            //  ── 기믹 (rev.10~11) ────────────────────
-            //  🔴 안 가르치면 사람들이 모른다. 판에서 처음 만나면 그냥 벙으로 읽힌다.
-            //     셀 다 **엔진으로 미리 돌려 되는 것만** 넣었다 (09-05).
-            new[] { "...:..",           // 무중력 구역 — 몸이 짧아도 오른다
-                    "...:..",
-                    "...:..",
-                    "S..:..",
-                    "######" },
-            new[] { "......",           // 미는 상자 — 옆으로만 밀린다
-                    "......",
-                    "S.B...",
-                    "######" },
-            new[] { "...1..",           // 문벽 — 홈을 채우면 사라진다
-                    "...1..",
-                    "S+=*..",
-                    "######" },
-            //  🔴 얼음 (rev.12-a) — **밟으면** 끝까지 간다. 이게 이 기믹의 전부라
-            //     시범도 딱 그것만 보여준다: 오른쪽 한 번, 왼쪽 한 번.
-            //     ⚠️ 얼음은 **발밑**이다. 지나가는 칸이 아니다.
-            new[] { "......",
-                    "S.....",
-                    "#IIII#",
-                    "######" },
-            //  🔴 금 간 바닥 (rev.12) — 지나가면 무너지고 **돌아올 수 없다.**
-            //     그래서 시범은 돌아오려다 떨어지는 데까지 보여준다. 그게 요점이다.
-            new[] { "......",
-                    "S.....",
-                    "#XXX##",
-                    "......",
-                    "######" },
+            new[] { "......", "S.o.+.", "######" },
+            new[] { ".......", "S+=*+-%", "#######" },
+            new[] { "......", "S.B...", "######" },
+            new[] { "......", "S.....", "#IIII#", "######" },
+            new[] { "......", "S.....", "#XXX##", "......", "######" },
+            new[] { "..........", "S+=*P.Q+-%", "##########" },
+            new[] { ".......", "S.!4...", "####55#" },
+            new[] { ".......", "S..Z...", "#######" },
+            new[] { ".......", "S.&..Z.", "#######" },
         };
         //  마침표는 **한 박자 쉼** — 상태를 보여주려면 멈출 줄도 알아야 한다
         /// <summary>
@@ -167,7 +146,8 @@ namespace SlimeEscape
 
         static readonly string[] DemoKeys =
         { ">>>>", ">>>", "<<<", ">>>", ">>>", ">>^>", ">>>..>",
-          ">>>^^^", ">>>", ">>>", ">...<...", ">>>...<" };
+          ">>>>", ">>>..>>>", ">>>", ">...<...", ">>>...<",
+          ">>>..>..>>>", ">>..>>>>", ">>..q..>>>", ">>..<<" };
 
         /// <summary>
         /// 시범을 세운다. 판은 글자 격자로, 누를 방향은 문자열로 준다.
@@ -185,7 +165,7 @@ namespace SlimeEscape
             DemoLoops = 0;
             _demoRush = false;
             _gravity = gravity;
-            _L = SnakeEngine.Parse(grid, "demo", gravity);
+            _L = SnakeEngine.Parse(grid, "demo", gravity, "all");
             BuildBoard();
             Restart();
             AimCamera(true);
@@ -196,6 +176,7 @@ namespace SlimeEscape
             => k == '<' ? SnakeEngine.Dir.Left
              : k == '^' ? SnakeEngine.Dir.Up
              : k == 'v' ? SnakeEngine.Dir.Down
+             : k == 'q' ? SnakeEngine.Dir.Swap
              : SnakeEngine.Dir.Right;
 
         /// <summary>
@@ -231,7 +212,7 @@ namespace SlimeEscape
         const int DemoRepeat = 2;
         /// 시범이 어쩌다 안 끝나도 장은 넘어가야 한다 — 마지막 안전장치
         const float SlideMax = 30f;
-        const int Slides = 12;
+        const int Slides = 9;  // 첫 판은 기본만, 기믹별 시범은 ? 에서 본다.
         int _slide;               // 지금 보고 있는 장
         float _slideAt = -99f;    // 그 장이 뜬 시각
 
@@ -265,17 +246,94 @@ namespace SlimeEscape
             left = m * 1.5f + b * 3f; right = m * 1.5f + b * 1.6f;
         }
 
+        void ShowDemo(int slide, Rect stage, float w, float h)
+        {
+            _guideCam.rect = new Rect(stage.x / w, 1f - stage.yMax / h, stage.width / w, stage.height / h);
+            if (_guideSlide != slide)
+            {
+                _guideSlide = slide;
+                _guideCam.backgroundColor = StageBg;
+                _guide.DemoEdge = null;
+                _guide.SetupDemo(_guideCam, DemoMap[slide], DemoKeys[slide], _gravity);
+            }
+            _guideCam.enabled = true;
+        }
+
+        // 실제 판과 같은 규칙과 연출을 쓴다. 처음 여는 장은 현재 판에 맞춘다.
+        static readonly (int demo, string title, string line1, string line2)[] HelpPages = {
+            (0, "몸이 열쇠", "주황 조각을 먹으면 한 칸 길어져요", "홈에 딱 맞춰 머리를 마름모에 놓으세요"),
+            (5, "오르기", "몸 한 칸은 바닥을 짚어야 합니다", "두 칸이면 한 칸 위로 오를 수 있어요"),
+            (8, "여러 개의 홈", "홈을 채우면 몸을 남기고 머리만 움직여요", "남긴 몸은 통과하거나 딛고 오를 수 있어요"),
+            (7, "친구와 별", "친구를 구하고 깨면 별 두 개", "커트 안에 깨면 세 개예요. 마지막 홈보다 친구 먼저!"),
+            (9, "상자", "옆에서 밀어 길을 만들거나 발판으로 쓰세요", "상자는 얼음 위에서도 한 칸씩 밀립니다"),
+            (10, "얼음", "얼음 위에서 좌우로 움직이면 미끄러집니다", "얼음이 끝나거나 길이 막히면 멈춰요"),
+            (11, "금 간 바닥", "몸이 떠나면 바닥이 무너집니다", "돌아올 길이 필요하면 밟는 순서를 바꿔 보세요"),
+            (12, "포탈", "짝이 되는 홈을 채우면 포탈이 켜집니다", "걸어 들어가세요. 떨어져 닿으면 통과하지 않아요"),
+            (13, "스위치", "스위치를 머리로 누르면 두 무늬의 벽이 바뀌어요", "새 벽이 생길 자리에 몸이나 상자가 있으면 막혀요"),
+            (14, "둘이서", "밝은 슬라임을 움직입니다. 서로 딛고 설 수 있어요", "Q 또는 Tab 키로 바꾸세요. 교체도 한 걸음이에요"),
+            (15, "교체 칸", "마름모가 두 개인 칸에 머리가 닿으면 바뀌어요", "교체 칸이 있는 판에서는 키로 바꿀 수 없어요")
+        };
+        int _helpPage;
+
+        void OpenGuide(int from)
+        {
+            _intro = true; _introFrom = from;
+            _helpPage = from == 1
+                ? _L.Twin ? (_L.SwapKey ? 9 : 10) : _L.HasSwitch ? 8 : _L.Portal.Count > 0 ? 7
+                : _L.HasCrack ? 6 : _L.Ice.Count > 0 ? 5 : _L.Boxes.Count > 0 ? 4
+                : _L.Doors.Count > 1 ? 2 : 0
+                : from == 2 ? _menuCh switch { 2 => 4, 3 or 4 => 5, 5 or 6 => 6, 7 or 8 => 7,
+                                              9 or 10 => 8, 11 or 12 => 9, _ => 0 } : 0;
+        }
+
+        void GuidePage(int delta) => _helpPage = (_helpPage + delta + HelpPages.Length) % HelpPages.Length;
+
+        void Intro(float w, float h)
+        {
+            var page = HelpPages[_helpPage];
+            float u = Mathf.Clamp(Mathf.Min(w / 560f, h / 600f), 0.58f, 2f);
+            float dw = Mathf.Min(w * 0.84f, 420f * u), dh = dw * 0.48f;
+            var stage = new Rect((w - dw) / 2f, h * 0.38f - dh / 2f, dw, dh);
+            var bg = LobbyRoomTex((int)w, (int)h, Rect.zero);
+            void Back(Rect part)
+            {
+                GUI.BeginGroup(part);
+                GUI.DrawTexture(new Rect(-part.x, -part.y, w, h), bg);
+                GUI.EndGroup();
+            }
+            Back(new Rect(0, 0, w, stage.y));
+            Back(new Rect(0, stage.yMax, w, h - stage.yMax));
+            Back(new Rect(0, stage.y, stage.x, dh));
+            Back(new Rect(stage.xMax, stage.y, stage.x, dh));
+            ShowDemo(page.demo, stage, w, h);
+            FrameInk(stage, 1f);
+            var head = new GUIStyle(_sBig) { fontSize = Px(34f*u), alignment = TextAnchor.MiddleCenter };
+            if (MenuFontHas(page.title)) head.font = _menuFont;
+            InkText(new Rect(0, h * 0.08f, w, h * 0.10f), page.title, head, Color.white, 1f);
+            var body = new GUIStyle(_sMid) { fontSize = Px(21f*u), alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            void Line(float y, string text, GUIStyle style)
+            {
+                InkText(new Rect(0, h*y, w, h*0.062f), text, Fit(style, text, w*0.92f), Color.white, 1f);
+            }
+            Line(0.58f, page.line1, body);
+            Line(0.645f, _helpPage == 9 && Touchy ? "바꾸기 버튼을 누르세요. 교체도 한 걸음이에요" : page.line2, body);
+            string keys = Touchy ? "밀기 또는 방향 버튼  ·  되돌리기는 몇 번이든"
+                                 : "방향키  이동      Z  되돌리기      R  처음부터";
+            Line(0.72f, keys, _sSmall);
+            float b = Mathf.Clamp(56f * u, 36f, w * 0.13f), gap = Mathf.Min(w * 0.30f, 180f*u);
+            float cy = h * 0.86f;
+            if (Btn(new Rect(w/2f - gap - b/2f, cy - b/2f, b, b), "<")) GuidePage(-1);
+            if (Btn(new Rect(w/2f + gap - b/2f, cy - b/2f, b, b), ">")) GuidePage(1);
+            if (Btn(new Rect(w/2f - gap*0.68f, cy - b/2f, gap*1.36f, b),
+                    "닫기    " + (_helpPage + 1) + " / " + HelpPages.Length)) CloseIntro();
+        }
+
         void Guide(float w, float h)
         {
             bool tall = Tall(w, h);
             float pw = tall ? w : w * GuideW;          // 글자 크기는 이 폭으로 잰다
             float ph = tall ? h * GuideH : h;
             var box = tall ? new Rect(0, h - ph, w, ph) : new Rect(w - pw, 0, pw, h);
-            //  카메라 자리도 **매번** 맞춘다 — 폰을 돌리면 가로/세로가 바뀐다.
-            //  (y 는 아래가 0 이다: 세로일 때 판은 띠 **위쪽**을 쓴다)
-            if (_cam != null)
-                _cam.rect = tall ? new Rect(0f, ph / h, 1f, 1f - ph / h)
-                                 : TutCamRect(w, h);
             //  🔴 바탕을 통째로 칠하면 **시범을 덮는다.** IMGUI 는 카메라보다 늘 위다.
             //     그래서 무대 자리만 남기고 네 조각으로 칠한다.
             //     (아래에서 stage 를 잡은 뒤 칠하므로 여기서는 아무것도 안 한다)
@@ -287,7 +345,7 @@ namespace SlimeEscape
             // 🔴 저절로 넘어가되, 손으로도 넘길 수 있다. 손으로 넘기면 그 장부터 다시 잰다.
             if (_slideAt < 0f) _slideAt = Time.time;
             //  🔴 **시범이 두 번 다 돌면** 다음 장으로. 시간으로 끊지 않는다.
-            bool done = _guide != null && _guide.DemoLoops >= DemoRepeat;
+            bool done = _guideSlide == _slide && _guide != null && _guide.DemoLoops >= DemoRepeat;
             if (done || Time.time - _slideAt > SlideMax)
             { _slide = (_slide + 1) % Slides; _slideAt = Time.time; }
             int slide = _slide;
@@ -298,10 +356,6 @@ namespace SlimeEscape
             ts.normal.textColor = new Color(1, 1, 1, 0.92f);
             //  🔴 상단 띠가 화면 전체 폭이라, 안내판도 그 **아래에서** 시작한다.
             //     안 내리면 띠의 설정·? 단추가 "튜토리얼" 글자를 덮는다.
-            //  세로 띠에는 제목 자리가 없다 — 위 띠에 판 이름(1-0)이 이미 있다
-            if (!tall)
-                GUI.Label(new Rect(box.x + pad, h * 0.115f, pw - pad * 2, h * 0.10f), "튜토리얼", ts);
-
             // ---- 무대 ----
             // 🔴 무대는 **격자에 딱 맞춰야** 한다. 상자만 크고 칸이 작으면
             //    격자로 안 읽히고 그냥 빈 검은 상자로 보인다 (08-31 화면).
@@ -325,23 +379,15 @@ namespace SlimeEscape
             GUI.DrawTexture(new Rect(box.x, stage.yMax, box.width, box.yMax - stage.yMax), Solid(PanelBg));
             GUI.DrawTexture(new Rect(box.x, stage.y, stage.x - box.x, stage.height), Solid(PanelBg));
             GUI.DrawTexture(new Rect(stage.xMax, stage.y, box.xMax - stage.xMax, stage.height), Solid(PanelBg));
+            if (!tall)
+                GUI.Label(new Rect(box.x + pad, h * 0.14f, pw - pad * 2, h * 0.10f), "튜토리얼", ts);
             FrameInk(stage, 0.9f);   // (10-10) 시범 창도 다른 것들과 같은 테두리 — 속은 카메라가 비추므로 둘레만
 
             //  🔴 **시범을 무대 자리에 비춘다.** 카메라 자리는 0~1 로 주고 y 는 아래가 0 이라
             //     화면 좌표(y 가 위가 0)를 뒤집어야 한다.
             if (_guide != null && _guideCam != null)
             {
-                if (_guideSlide != slide)
-                {
-                    _guideSlide = slide;
-                    _guideCam.backgroundColor = StageBg;   // 타이틀에서 BgCol 로 바꿔 놨다
-                    _guide.DemoEdge = null;
-                    _guide.SetupDemo(_guideCam, DemoMap[slide % DemoMap.Length],
-                                     DemoKeys[slide % DemoKeys.Length], _gravity);
-                }
-                _guideCam.rect = new Rect(stage.x / w, 1f - stage.yMax / h,
-                                          stage.width / w, stage.height / h);
-                _guideCam.enabled = true;
+                ShowDemo(slide, stage, w, h);
             }
 
             //  🔴 여기서 판을 **흉내내 그리던 코드는 걷어냈다** (09-03 사장님).
@@ -359,11 +405,8 @@ namespace SlimeEscape
                 "주황 조각을 먹으면 몸이 한 칸 길어집니다",
                 "↑  위로. 몸이 길어야 오릅니다",
                 "떨어지면서 먹으면 꼬리에 담깁니다\n다음 걸음에 몸이 됩니다",
-                "옅은 칸에서는 떨어지지 않습니다\n몸이 짧아도 오를 수 있습니다",
-                "상자는 옆으로 밀립니다\n밀어 놓고 딛고 설 수 있습니다",
-                "홈을 채우면 같은 번호의 벽이 사라집니다",
-                "얼음 위에서는 멈추지 못합니다\n막힐 때까지 미끄러집니다",
-                "금 간 바닥은 지나가면 무너집니다\n돌아올 수 없습니다",
+                "수정에 갇힌 친구는 홈을 채우기 전에\n구하세요. 몸은 길어지지 않습니다",
+                "홈마다 몸을 남기고 머리만 움직여요\n남긴 몸을 딛고 오를 수 있습니다",
             };
             var ls = new GUIStyle(_sSmall) { alignment = TextAnchor.UpperCenter, wordWrap = true,
                                              fontSize = Px(Mathf.Clamp(pw * 0.062f, 11f, 17f)) };
@@ -495,11 +538,11 @@ namespace SlimeEscape
             {
                 // 🔴 맵에 박아둔 화살표를 따라가게 한다. 글은 거들 뿐이다.
                 if (_steps == 0)
-                    return Touchy ? "화면을 밀어 움직여 보세요"
-                                  : "화살표 키로 움직여 보세요";
+                    return Touchy ? "오른쪽으로 밀어 보세요"
+                                  : "오른쪽 화살표 키를 눌러 보세요";
                 int ate = 0;
                 for (int i = 0; i < _L.Foods.Count; i++) if (SnakeEngine.IsEaten(_st, i)) ate++;
-                if (ate == 0) return "주황 조각을 먹으면 몸이 길어집니다";
+                if (ate == 0) return _st.Sc == 0 ? "수정 속 친구를 구해 보세요" : "이제 주황 조각을 먹어 보세요";
                 if (_st.Length < _L.Doors[0].Cells.Count)
                     return "몸이 " + _st.Length + "칸 · 홈은 " + _L.Doors[0].Cells.Count
                            + "칸입니다. 조각을 더 먹으세요";

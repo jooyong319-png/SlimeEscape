@@ -1,5 +1,9 @@
 # curation — 판 선별 (1,773판 → 남길 판 고르기)
 
+> **2026-12-15** · [[release]]에 본편 선별 결과, 저장 키 변경, 도전과 엔딩, 검증 방법을 정리했습니다. 아래 내용은 작업 당시의 기록입니다.
+>
+> 당시 원본은 `tools/levels-pool.json`으로 옮겼습니다. 예전 분석 도구를 재실행할 때는 입력을 이 파일로 지정해야 합니다.
+
 > 작업 폴더는 저장소 **밖**: `C:/Make_Game/analysis/slime-curation/` (WORKFLOW.md · TODO.md · LOG.md · RUNNING.md · reviews/ · triage/ · tools/).
 > 여기는 **이 게임 위키에서 그 작업을 가리키는 쪽지**다. 결과 · 판정은 그 폴더에만 있다 — 복사하지 않는다.
 

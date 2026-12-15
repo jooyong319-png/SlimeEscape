@@ -131,7 +131,7 @@ namespace SlimeEscape
 
     /// <summary>
     /// 🔴 "여기서부터는 이겨도 못 이긴다"를 게임 안에서 계산한다.
-    /// 플레이어에게는 **절대 안 보여준다** — 기록에만 쓴다.
+    /// 기록과 플레이어가 요청한 한 걸음 힌트에만 쓴다.
     ///
     /// 방법은 tools/metrics.js와 같다: 도달 가능한 상태를 전부 펴고,
     /// 승리에서 거꾸로 퍼뜨려 이길 수 있는 상태를 표시한다. 나머지가 이미 진 상태다.
@@ -166,6 +166,10 @@ namespace SlimeEscape
             //    "이미 졌다"도 "다음 한 걸음"도 엉뚱한 답이 나온다.
             //    (08-30: Dm/Sc/Pm 을 빼먹고 있었다 — 홈이 둘인 판에서는 전부 틀린 값이었다)
             h = Mix(h, st.Fm); h = Mix(h, st.Pg); h = Mix(h, st.Dm); h = Mix(h, st.Sc); h = Mix(h, st.Pm);
+            // 몸이 같아도 상자를 밀었거나 발판이 무너졌으면 갈 수 있는 길이 다르다.
+            h = Mix(h, st.Cm);
+            h = Mix(h, st.Bx.Count);
+            foreach (int box in st.Bx) h = Mix(h, box);
             //  🔴 슬라임 둘 — 다른 슬라임 자리도 상태다
             if (st.Ob != null) { h = Mix(h, -1); h = Mix(h, st.Ob.Count); foreach (int c in st.Ob) h = Mix(h, c); h = Mix(h, st.Opg); }
             return unchecked((long)h);

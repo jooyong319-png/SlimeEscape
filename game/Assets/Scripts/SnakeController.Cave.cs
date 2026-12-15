@@ -53,7 +53,7 @@ namespace SlimeEscape
             "얼음",             //  3
             "상자와 얼음",      //  4 조합
             "금 간 바닥",       //  5
-            "무너지는 빙판",    //  6 조합 둘 (금간+얼음 · 상자+금간)
+            "무너지는 길",    //  6 조합 둘 (금간+얼음 · 상자+금간)
             "포탈",             //  7
             "포탈 너머",        //  8 조합 여럿
             "뒤바뀌는 바닥",    //  9 새 기믹
@@ -61,6 +61,7 @@ namespace SlimeEscape
             "둘이서",           // 11 몸 둘
             "둘이서 넘는다",    // 12 몸 둘 + 조합
             "출구",             // 13 엔딩
+            "도전",
         };
 
         /// 알림이 떠 있는 시간 (나타나고 · 머물고 · 사라지고)
@@ -178,7 +179,9 @@ namespace SlimeEscape
             if (_menuFont != null) { big.font = _menuFont; sub.font = _menuFont; }
             string name = _caveShown >= 1 && _caveShown <= CaveNames.Length
                         ? CaveNames[_caveShown - 1] : "";
-            InkText(new Rect(0, y, w, h * 0.12f), "제 " + _caveShown + " 굴", big, new Color(0.90f, 0.93f, 0.91f, ta), ta);
+            string title = _caveShown == Challenge ? "도전" : "제 " + _caveShown + " 굴";
+            if (_caveShown == Challenge) name = Def.id;
+            InkText(new Rect(0, y, w, h * 0.12f), title, big, new Color(0.90f, 0.93f, 0.91f, ta), ta);
             InkText(new Rect(0, y + h * 0.115f, w, h * 0.07f), name, sub, new Color(0.72f, 0.77f, 0.76f, ta), ta);
         }
 

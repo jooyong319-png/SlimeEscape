@@ -7,14 +7,31 @@ const fs = require('fs');
 const path = require('path');
 const E = require('./engine.js').SlimeEngine;
 const LP = path.join(__dirname, '../game/Assets/Resources/levels.json');
-const SYM = { '↑': 0, '↓': 1, '←': 2, '→': 3, '↧': 4 };
+const SYM = Object.fromEntries(E.DIRS.map(([, , c], i) => [c, i]));
+const quick = process.argv.includes('--quick');
 
 const d = JSON.parse(fs.readFileSync(LP, 'utf8'));
 let bad = 0, warn = 0;
 const say = (id, msg) => { bad++; console.log('🔴 ' + id + ' — ' + msg); };
 const hmm = (id, msg) => { warn++; console.log('⚠️ ' + id + ' — ' + msg); };
 
-for (const l of d.levels) {
+const counts = [7, 6, 7, 5, 6, 7, 6, 8, 6, 7, 7, 10, 4, 12];
+const shapes = new Set();
+const origins = new Set();
+const chapters = counts.flatMap((count, i) => Array(count).fill(i + 1));
+const main = chapters.indexOf(14);
+if (d.levels.length !== chapters.length || !d.gravity) say('본편', '구성 또는 중력 확인');
+for (const [i, l] of d.levels.entries()) {
+  const expected = i < main ? '1-' + i : 'C-' + (i - main + 1);
+  if (l.id !== expected || l.chapter !== chapters[i] || !!l.tutorial !== (i === 0) || l.demo)
+    say(l.id, '판 번호, 굴 또는 튜토리얼이 맞지 않는다');
+  if (!l.sourceId || origins.has(l.sourceId)) say(l.id, '후보 이름 누락 또는 중복');
+  origins.add(l.sourceId);
+  const g = l.grid.join('');
+  if (g.split('o').length !== 2 || g.includes(':')) say(l.id, '친구 수 또는 무중력 칸 확인');
+  const shape = l.grid.map(r => r.replace(/[^%=*@~-]/g, '.')).join('|');
+  if (shapes.has(shape)) say(l.id, '겹치는 홈 배치');
+  shapes.add(shape);
   const def = { grid: l.grid, gravity: true, clear: l.clear || 'all', id: l.id };
 
   // 판이 네모난가
@@ -39,21 +56,37 @@ for (const l of d.levels) {
   //  🔴 구경용 판은 **안 깨져도 된다.** 읽히기만 하면 된다 (09-05 사장님).
   if (l.demo) { try { E.parse(def); } catch (e) { say(l.id, '판을 못 읽는다: ' + e.message); } continue; }
 
-  // 적어둔 수순이 진짜 이기는가
-  let st, ok = true;
+  // 마지막 홈을 채우면 즉시 끝이다. 입력을 건너뛰거나 승리 후에 친구를 주울 수 없다.
   try {
     const L = E.parse(def);
-    st = E.startState(L);
-    for (const ch of (l.sol || '')) {
-      const dir = SYM[ch];
-      if (dir === undefined) continue;
-      const ns = E.step(L, st, dir);
-      if (!ns) { ok = false; break; }
-      st = ns;
+    if (L.doors.some(door => door.core < 0)) say(l.id, '심이 없는 홈');
+    for (const rescue of [false, true]) {
+      const path = rescue ? l.starSol : l.sol;
+      if (!path || path.length !== (rescue ? l.bestStar : l.best)) throw Error('수순 길이 오류');
+      let state = E.startState(L);
+      if (state.sc || state.fm || state.bx.some(c => '+o'.includes(g[c]))) throw Error('시작 위치를 확인하세요');
+      let slides = 0, presses = 0, swaps = 0, pushes = 0;
+      for (const ch of path) {
+        if (E.isWin(L, state) || SYM[ch] === undefined) throw Error('잘못된 입력 ' + ch);
+        const prev = state;
+        state = E.step(L, state, SYM[ch]);
+        if (!state) throw Error('수순이 막힌다');
+        if (state._n > 1) slides++;
+        if ((state.dm ^ prev.dm) & 8) presses++;
+        if (state._sw2) swaps++;
+        if (state.bx.join() !== prev.bx.join()) pushes++;
+      }
+      // 일반 풀이와 구출 풀이에서 이 판의 중심 동작이 실제로 일어나야 한다.
+      if (l.id === '1-7' && !pushes) throw Error('상자를 밀지 않는다');
+      if (['1-19', '1-61', 'C-12'].includes(l.id) && !slides) throw Error('얼음에서 미끄러지지 않는다');
+      if (['1-52', '1-61'].includes(l.id) && presses < 2) throw Error('두 번째 전환이 없다');
+      if (['C-11', 'C-12'].includes(l.id) && (presses < 3 || swaps < 4)) throw Error('교대와 스위치 순서 확인');
+      if (!E.isWin(L, state, rescue)) throw Error(rescue ? '구출 수순 오류' : '클리어 실패');
     }
-    if (!ok) say(l.id, '적어둔 수순이 도중에 막힌다');
-    else if (!E.isWin(L, st)) say(l.id, '수순을 다 따라가도 안 이긴다');
-  } catch (e) { say(l.id, '되짚다 터졌다: ' + e.message); continue; }
+    if (l.cut < l.bestStar || l.bestStar < l.best) say(l.id, '커트 또는 구출 걸음 오류');
+    if (!l.tutorial && l.bestStar === l.best) say(l.id, '구출을 위한 우회가 없다');
+  } catch (e) { say(l.id, e.message); continue; }
+  if (quick) continue;
 
   // 최단이 맞는가 · 유일한가
   const a = E.solve(def);
@@ -71,5 +104,5 @@ for (const l of d.levels) {
   //     47판 중 34판이 3별 불가능해졌다.
   if (l.cut < s.moves) say(l.id, '3별 불가능 — 커트 ' + l.cut + ' < 별최단 ' + s.moves);
 }
-console.log('\n판 ' + d.levels.length + '개 · 🔴 ' + bad + '건 · ⚠️ ' + warn + '건');
+console.log((quick ? '수순 재생' : '수순 재생 + 최단 탐색') + '\n판 ' + d.levels.length + '개 · 🔴 ' + bad + '건 · ⚠️ ' + warn + '건');
 process.exit(bad ? 1 : 0);

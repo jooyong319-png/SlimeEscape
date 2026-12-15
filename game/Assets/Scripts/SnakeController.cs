@@ -131,8 +131,10 @@ namespace SlimeEscape
         static Color SlotLine  = new Color32(0x1a, 0x1f, 0x25, 0xff);  // 틀 안 칸을 나누는 선
         static readonly Color Frame2Col = new Color32(0x5c, 0xe0, 0xff, 0xff);  // 둘째 틀 — 형광 하늘빛
         static readonly Color Frame2Dim = new Color32(0x4a, 0x5a, 0x70, 0xff);
-        Color RailOf(int door) => door == 0 ? FrameCol : Frame2Col;
-        Color RailDimOf(int door) => door == 0 ? FrameDim : Frame2Dim;
+        static readonly Color Frame3Col = new Color32(0xff, 0x94, 0xb5, 0xff);  // 셋째 홈과 채움 점은 산호빛
+        static readonly Color Frame3Dim = new Color32(0x85, 0x42, 0x58, 0xff);
+        Color RailOf(int door) => door == 0 ? FrameCol : door == 1 ? Frame2Col : Frame3Col;
+        Color RailDimOf(int door) => door == 0 ? FrameDim : door == 1 ? Frame2Dim : Frame3Dim;
         static Color HoleFill  = new Color32(0x2f, 0x4a, 0x39, 0xff);  // 몸이 덮인 칸 — 자물쇠에 불이 든다
         static Color CoreCol   = new Color32(0xff, 0xff, 0xff, 0xff);  // 심 = 열쇠 구멍
         static Color CoreRing  = new Color32(0xc8, 0xd4, 0xdc, 0xff);   // 🔴 회색이면 머리 마름모가 흐려진다
@@ -142,9 +144,11 @@ namespace SlimeEscape
         // 🔴 둘째 문은 색을 달리한다. 같은 민트로 두면 두 문이 한 덩어리로 보인다.
         static readonly Color Hole2Edge = new Color32(0x7f, 0x9c, 0xd8, 0xff);   // 테두리(푸른빛)
         static readonly Color Hole2Fill = new Color32(0x33, 0x44, 0x66, 0xff);
+        static readonly Color Hole3Edge = new Color32(0xf5, 0xa1, 0xbe, 0xff);
+        static readonly Color Hole3Fill = new Color32(0x69, 0x33, 0x4b, 0xff);
         /// 문 번호 -> 테두리 색
-        Color EdgeOf(int door) => door == 0 ? HoleEdge : Hole2Edge;
-        Color FillOf(int door) => door == 0 ? HoleFill : Hole2Fill;
+        Color EdgeOf(int door) => door == 0 ? HoleEdge : door == 1 ? Hole2Edge : Hole3Edge;
+        Color FillOf(int door) => door == 0 ? HoleFill : door == 1 ? Hole2Fill : Hole3Fill;
 
         // 🔴 문벽 — 짝이 되는 문을 열기 전엔 벽. 열면 사라진다.
         //    벽(Rock)과 색을 달리해서 "이건 열릴 수 있는 벽"으로 읽히게 한다.
@@ -153,22 +157,15 @@ namespace SlimeEscape
         // 🔴 무중력 구역 — "여기선 안 떨어진다". 벽이 아니라 **뒷벽**이라
         //    바닥보다 밝되 홈(목표)보다는 어둡다. 색 규칙 ③ 대로 무채색이다.
         //    ⚠️ 홈처럼 테를 두르면 "여기 채워라"로 잘못 읽힌다 — 테는 두르지 않는다.
-        // 🔴 미는 상자 — **딛고 설 수 있는 것**이라 벽(Rock)과 같은 계열로 그린다.
-        //    두고 온 몸도 같은 이유로 벽 계열이다. 디딜 수 있는 건 디딜 수 있게 보여야 한다.
-        //    벽과 가르는 건 색이 아니라 **윗면이 밝고 테가 있다**는 것 — "이건 낱개다".
-        static readonly Color BoxCol  = new Color32(0x44, 0x4d, 0x5a, 0xff);
-        static readonly Color BoxTop  = new Color32(0x6e, 0x7a, 0x8a, 0xff);
-        static readonly Color BoxIn   = new Color32(0x37, 0x3f, 0x4b, 0xff);   // 상자 안쪽 판 (10-09)
         // 🔴 포탈 — **보라**다 (09-05 사장님: "포털색 + 이게 포털이다! 라는 느낌").
         //    ⚠️ 색 규칙 ③(나머지는 무채색)의 **예외**다. 사장님이 정하셨다.
         //       무채색으로 뒀더니 바닥에 묻혀 "이게 뭐지" 가 됐다.
         //    🔴 왜 보라인가 — 안 겹치는 자리가 여기뿐이다:
         //       초록은 슬라임 · 주황은 조각 · 민트/푸른빛은 홈 1·2 · 흰빛은 심.
         //    켜지기 전엔 **색이 빠진다** (회보라). 켜지면 보라가 돌아오고 빛이 돈다.
-        static readonly Color PortOff  = new Color32(0x4a, 0x42, 0x56, 0xff);
-        static readonly Color PortOn   = new Color32(0xa8, 0x75, 0xe8, 0xff);
-        static readonly Color PortGlow = new Color32(0x7a, 0x4f, 0xc0, 0xff);
-        static readonly Color PortHole = new Color32(0x17, 0x10, 0x28, 0xff);
+        static readonly Color PortOff  = new Color32(0xbd, 0xb2, 0xbf, 0xff);
+        static readonly Color PortOn   = new Color32(0xe2, 0xc3, 0xff, 0xff);
+        static readonly Color PortGlow = new Color32(0xa4, 0x59, 0xff, 0xff);
         // 🔴 얼음 (rev.12) — 색 규칙 ③ 대로 **무채색**이다. 파란 물감을 쓰면 홈 2(하늘빛)와 다툰다.
         //    차가움은 중성회색을 **푸른 쪽으로 아주 살짝** 기울여서 낸다.
         //    ⚠️ "여기서 미끄러진다"를 말하는 건 색이 아니라 **가로 결**이다 —
@@ -383,8 +380,6 @@ namespace SlimeEscape
 
         //  미는 상자 — 자리가 매 걸음 바뀐다 (몸처럼 따라 그린다)
         readonly List<SpriteRenderer> _boxViews = new List<SpriteRenderer>();
-        readonly List<SpriteRenderer> _boxTops = new List<SpriteRenderer>();
-        readonly List<SpriteRenderer> _boxInner = new List<SpriteRenderer>();
         // 🔴 **상자는 무겁게 움직인다** (09-05 사장님: "너무 슥 하고 밀리거든?").
         //    자리를 바로 찍으면 순간이동으로 보인다. 슬라임과 반대 곡선을 쓴다 —
         //    슬라임은 빨리 떠서 사뿐히 앉고(Ease), 상자는 **버티다 밀려서 쿵 선다**.
@@ -395,18 +390,18 @@ namespace SlimeEscape
         const float BoxSpan = 1.25f;     // 그리고 더 오래 간다
         const float BoxShake = 0.05f;    // 멈출 때 한 번 떤다
         const float BoxSquash = 0.09f;   // 밀리는 동안 옆으로 퍼지고 납작해진다
-        //  포탈 — (칸, 몇 번 홈이 켜는가, 테, 속, 도는 점 둘)
+        // 포탈의 석재 테두리는 제자리에 두고 소용돌이와 통과 파동을 따로 움직인다.
         class Port
         {
             public int cell, door;
-            public SpriteRenderer glow, ring, hole;
+            public SpriteRenderer glow, ring, vortex, ripple;
             public SpriteRenderer[] dots;
         }
         readonly List<Port> _ports = new List<Port>();
         //  🔴 방금 건너뛴 포탈 두 짝 (들어간 칸 · 나온 칸) — 고리가 한 번 크게 돈다.
         //     안 그러면 몸이 그냥 사라졌다 나타나서 "버그인가?" 로 읽힌다.
         int _warpIn = -1, _warpOut = -1;
-        float _warpT = 9f;
+        float _warpAt = -9f;
         //  무중력 구역의 떠 있는 점 — (칸, 몇 번째, 그림)
         //  🔴 얼음 — 결 위를 지나가는 빛. 가만있는 그림이면 "그냥 다른 바닥"으로 읽힌다.
         readonly List<(int cell, SpriteRenderer sr)> _iceShines
@@ -420,7 +415,6 @@ namespace SlimeEscape
         readonly Dictionary<int, SpriteRenderer> _gateViews = new Dictionary<int, SpriteRenderer>();
         readonly Dictionary<int, int> _gateOf = new Dictionary<int, int>();   // 칸 -> 문 번호
         readonly Dictionary<int, SpriteRenderer> _gateInner = new Dictionary<int, SpriteRenderer>();
-        int _shownDm = -1;    // 지금 화면에 그려진 "열린 문" 상태
         //  🔴 문벽마다 따로 사라진다. 값 하나로 묶어두면 홈 하나 채울 때마다
         //     이미 사라진 문벽까지 다시 사라지는 연출이 돈다 (09-05).
         readonly float[] _gateFadeOf = new float[3];
@@ -433,6 +427,7 @@ namespace SlimeEscape
         //     그것 때문에 47판이 전부 문벽을 안 쓰고 있었다.
         //     tools/fit.js 로 재보니 폰 세로에서도 가로 22칸까지는 한 칸 30픽셀이 나온다.
         Vector3 _camWant; float _camSizeWant;
+        int _viewWidth, _viewHeight;
         const float CamEase = 6f;            // 방을 옮길 때 미끄러지는 빠르기
 
         // ---- 손맛 수치 (게임 안에서 K로 조절) ----
@@ -534,16 +529,25 @@ namespace SlimeEscape
         //    09-05 낮: 길게 다시 뽑은 47판 → rev5.
         //  🔴 rev.12 에서 판이 통째로 바뀌었다 — 옛 기록을 그대로 두면
         //     안 깬 판에 별이 붙어 있다 (09-05 화면에서 0~6번에 별이 남아 있었다).
-        const string ProgressKey = "snakeRecords_rev8";
+        // 선별 전 판 번호와 겹친다. 이전 기록은 그대로 두고 새 묶음만 따로 저장한다.
+        const string PreviousProgressKey = "snakeRecords_rev9";
+        const string ProgressKey = "snakeRecords_rev10";
+        const int Challenge = CaveDepth + 1;
+        int _storyCount;
+        bool LastStory => _index == _storyCount - 1;
+        bool LastChallenge => _index == _set.levels.Length - 1 && _index >= _storyCount;
         readonly Dictionary<string, int> _recs = new Dictionary<string, int>();
 
+        // 교체 전 판을 깼다면 열어 둔 길과 이어하기는 보존한다. 새 판의 기록과 별은 따로 얻는다.
+        readonly HashSet<string> _priorClears = new HashSet<string>();
         bool Cleared(string id) => _recs.ContainsKey(id);
+        bool Progressed(string id) => Cleared(id) || _priorClears.Contains(id);
 
         /// 이 판에 오래 붙잡혀 있나 — 도움은 이때만 내민다
         // 🔴 앞 두 힌트는 저장된 정답만 읽으므로 **상태 계산이 필요 없다** —
         //    그래서 상태가 너무 커서 계산을 못 하는 큰 판에서도 뜬다.
-        bool Stuck => !_won && !_replay && Time.time - _levelAt > StuckSeconds
-                      && (_hint < 2 || (Lost() != null && Lost().Ready));
+        bool Stuck => !_won && !_replay && Time.time - _levelAt > StuckSeconds;
+        bool HintAvailable => Stuck && (NextHint() != 3 || _lostSet?.Ready == true);
 
         /// <summary>
         /// 🔴 별 셋 (08-30 사장님 규칙):
@@ -575,6 +579,8 @@ namespace SlimeEscape
         {
             int now = star ? steps : steps + StarBit;
             if (!_recs.TryGetValue(id, out int old) || now < old) _recs[id] = now;
+            _priorClears.Remove(id);
+            _doneAtFrame = -1;
             SaveProgress();
         }
 
@@ -586,13 +592,13 @@ namespace SlimeEscape
         /// </summary>
         bool Unlocked(int i)
         {
-            if (_dev || i == 0) return true;
+            if (_dev || i == 0 || i >= _storyCount) return true;
             //  (10-22 루프 96) 부를 때마다 판 1,773개를 다 셌다 — 판 고르기는 선반마다 매 프레임 불러 프레임당 1만 7천 번. 한 프레임에 한 번만 센다
             if (_doneAtFrame != Time.frameCount)
             {
                 _doneAtFrame = Time.frameCount;
                 _doneCount = 0;
-                for (int k = 0; k < _set.levels.Length; k++) if (Cleared(_set.levels[k].id)) _doneCount++;
+                for (int k = 0; k < _storyCount; k++) if (Progressed(_set.levels[k].id)) _doneCount++;
             }
             return i <= _doneCount + 3;
         }
@@ -613,8 +619,8 @@ namespace SlimeEscape
         //      1 어느 홈부터   — 저장된 정답에서 바로. 스포일러가 거의 없다
         //      2 안 먹는 조각  — 저장된 정답에서 바로. 제일 안 보이는 실패를 막는다
         //      3 다음 한 걸음  — 상태를 다 펼쳐야 한다. 이것만 별 셋을 못 받는다
+        float _lastHintAt;
         int _hint;                         // 지금까지 연 힌트 단계 (0~3)
-        bool _tooBig;                      // 판이 너무 커서 다음 걸음을 못 알려준다
         int _hintDoor = -1;                // 먼저 채워야 할 홈
         readonly HashSet<int> _skipFood = new HashSet<int>();   // 먹으면 안 되는 조각 칸
         float _nudgeShow;                  // 민 방향을 화면에 띄워둘 시각
@@ -752,7 +758,15 @@ namespace SlimeEscape
         // ---- 손가락 조작 ----
         // 🔴 휴대폰엔 키보드가 없다. 그리고 한 판에 100걸음을 넘기기도 하므로
         //    스와이프만 두면 손이 아프다 — 방향 패드를 같이 둔다.
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // WebGL에서 touchSupported는 마우스만 쓰는 브라우저에서도 켜질 수 있다.
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern int SlimeTouchControls();
+        bool? _webTouch;
+        bool Touchy => TouchOverride || (_webTouch ??= SlimeTouchControls() != 0);
+#else
         bool Touchy => TouchOverride || Application.isMobilePlatform || Input.touchSupported;
+#endif
         /// (10-20 루프 37) 에디터 사진 도구가 폰 화면(방향 단추)을 찍을 때만 켠다 — 게임에선 늘 false
         public static bool TouchOverride;   // 에디터 어셈블리에서 부르므로 public
         Vector2 _swipeFrom;
@@ -811,6 +825,8 @@ namespace SlimeEscape
             if (_cam.GetComponent<AudioListener>() == null) _cam.gameObject.AddComponent<AudioListener>();
 
             _set = SnakeLevels.Load();
+            _storyCount = System.Array.FindIndex(_set.levels, lv => ChapterOf(lv) == Challenge);
+            if (_storyCount < 0) _storyCount = _set.levels.Length;
             //  🔴 카메라 기준은 이제 **굴마다** 잰다 — MeasureChapter() 가 Load() 안에서 한다.
             //     전에는 여기서 파일 전체를 훑었다. 그래서 19x11 피날레 하나 때문에
             //     굴 1의 10x8 판이 쪼그라들었다 (09-08 사장님이 짚으신 것).
@@ -854,7 +870,7 @@ namespace SlimeEscape
         SnakeLevelJson Def => _set.levels[_index];
 
         /// 이어할 게 있나. 한 판이라도 깼으면 이어하기가 열린다.
-        bool HasSave => _recs != null && _recs.Count > 0;
+        bool HasSave => _recs.Count > 0 || _priorClears.Count > 0;
 
         /// <summary>
         /// 🔴 **아직 안 깬 첫 판.** 이어하기가 여기로 바로 간다 (09-04 사장님).
@@ -864,8 +880,8 @@ namespace SlimeEscape
         int NextUncleared()
         {
             int i = 0;
-            while (i < _set.levels.Length && Cleared(_set.levels[i].id)) i++;
-            return Mathf.Clamp(i, 0, _set.levels.Length - 1);
+            while (i < _storyCount && Progressed(_set.levels[i].id)) i++;
+            return Mathf.Min(i, _storyCount - 1);
         }
 
         int IndexOf(string id)
@@ -879,18 +895,36 @@ namespace SlimeEscape
         /// 🔴 그 판이 몇 번째 굴인가. 자료에 없으면(튜토리얼 1-0) 1로 본다.
         static int ChapterOf(SnakeLevelJson j) => Mathf.Max(1, j == null ? 0 : j.chapter);
 
-        /// 판 자료에 있는 마지막 굴 번호.
-        int MaxChapter()
+        int MaxChapter() => ChapterOf(_set.levels[_storyCount - 1]);
+
+        // 도전은 본편의 해금, 이어하기, 엔딩과 독립된 선반이다.
+        int MenuTarget()
         {
-            int m = 1;
-            foreach (var lv in _set.levels) m = Mathf.Max(m, ChapterOf(lv));
-            return m;
+            int ch = _menuCh > 0 ? _menuCh : ChapterOf(Def);
+            int first = -1, pos = 0;
+            for (int i = 0; i < _set.levels.Length; i++)
+            {
+                var lv = _set.levels[i];
+                if (ChapterOf(lv) != ch) continue;
+                int page = pos++ / MenuPer;
+                if ((_menuPage >= 0 && page != _menuPage) || !Unlocked(i)) continue;
+                if (first < 0) first = i;
+                if (!Cleared(lv.id)) return i;
+            }
+            return first;
+        }
+
+        void ToggleChallenge()
+        {
+            _menuCh = _menuCh == Challenge ? ChapterOf(_set.levels[NextUncleared()]) : Challenge;
+            _menuPage = -1;
         }
 
         /// 판 고르기에서 굴을 넘긴다. 끝에서 멈춘다 (돌아 나오지 않는다).
         void MenuChapter(int d)
         {
             if (_menuCh <= 0) _menuCh = ChapterOf(Def);
+            if (_menuCh == Challenge) { ToggleChallenge(); return; }
             _menuCh = Mathf.Clamp(_menuCh + d, 1, MaxChapter());
             _menuPage = -1;
         }
@@ -917,11 +951,12 @@ namespace SlimeEscape
         void Load(int i)
         {
             _volPanel = false;
+            _allDone = _result = false;
             _index = Mathf.Clamp(i, 0, _set.levels.Length - 1);
             //  🔴 이 판이 속한 굴로 카메라 기준을 다시 잡는다. 판마다 굴이 다르므로
             //     Awake 에서 한 번 재고 마는 것으로는 안 된다.
             MeasureChapter(ChapterOf(_set.levels[_index]));
-            _menuCh = 0;
+            _menuCh = 0; _menuPage = -1;
             //  🔴 밖에서 상태를 알 수 있게 한 줄 남긴다. 화면을 눈으로 확인하지 않고도
             //     "지금 어느 판이 열렸는가"를 로그로 알 수 있어야 자동 확인이 된다 (09-02).
             //  🔴 표는 **아스키**로 둔다. 밖에서 로그를 찾을 때 한글 패턴은
@@ -930,15 +965,6 @@ namespace SlimeEscape
             _wonBy = -1;
             if (_trail.Count == 0 || _trail[_trail.Count - 1] != _set.levels[_index].id)
                 _trail.Add(_set.levels[_index].id);
-            // 🔴 가르치는 판에서는 카메라가 **왼쪽만** 쓴다. 오른쪽은 안내판 자리다.
-            //    자리를 비워두지 않고 겹쳐 그렸다가 안내가 판에 잘려 나갔다 (08-31).
-            //    Awake 에서 하면 안 된다 — 그때는 _set 이 아직 없어서 죽는다.
-            //  세로 폰이면 안내판이 **아래 띠**라 판은 위쪽을 쓴다 (09-12). Guide() 가 매 프레임 다시 맞춘다.
-            if (_cam != null)
-                _cam.rect = !Def.tutorial ? new Rect(0f, 0f, 1f, 1f)
-                          : Tall(Screen.width, Screen.height) ? new Rect(0f, GuideH, 1f, 1f - GuideH)
-                                                              : TutCamRect(Screen.width, Screen.height);
-
             _L = SnakeLevels.ToLevel(Def, _gravity);
             ApplyCaveLook(ChapterOf(Def));   // 🔴 BuildBoard 보다 먼저 — 칠할 색을 굴에 맞춘다
             BuildBoard();
@@ -950,13 +976,13 @@ namespace SlimeEscape
             _lostSet = null; _lostTried = false;
             _slide = 0; _slideAt = -99f;
             _levelAt = Time.time; _nudges = 0; _nudgeShow = -9f;
-            _hint = 0; _hintDoor = -1; _tooBig = false; _skipFood.Clear();
+            _hint = 0; _hintDoor = -1; _skipFood.Clear();
             _replay = false;   // (10-21 루프 58) 정답 재생(F3) 중 다른 판을 고르면 새 판이 저절로 풀렸다
             ReadSolution();   // 무엇을 알려줄 수 있는지 미리 안다 (정답 되짚기라 값이 싸다)
             StartRun();
 
             Restart();
-            AimCamera(true);       // 판을 열 때는 딱 맞춘다
+            FitBoard(true);
         }
 
         /// 🔴 출구를 밟았다 — 이 판을 깨고 목록의 다음 판으로. 마지막이면 끝낸다.
@@ -981,7 +1007,8 @@ namespace SlimeEscape
         void AdvanceNow()
         {
             _result = false;
-            if (_index + 1 < _set.levels.Length) { Load(_index + 1); return; }
+            if (LastChallenge) { ResultMenu(); _menuCh = ChapterOf(_set.levels[NextUncleared()]); _menuPage = -1; return; }
+            if (!LastStory) { Load(_index + 1); return; }
             EndRun(); _allDone = true; _endTable = false; _endAt = -1f;
         }
 
@@ -1026,9 +1053,8 @@ namespace SlimeEscape
         void Nudge()
         {
             var ls = Lost();
-            if (ls == null || !ls.Ready) { _nudgeDir = SnakeEngine.Dir.Up; _nudgeShow = -1f; _tooBig = true; return; }
-            _tooBig = false;
-            if (ls.IsLost(_st)) { _nudgeShow = Time.time; _nudges++; return; }
+            if (ls == null || !ls.Ready) return;
+            if (ls.IsLost(_st)) { _nudgeShow = Time.time; return; }
             if (!ls.Nudge(_L, _st, out var dir)) return;
             _nudges++;
             _nudgeDir = dir;
@@ -1080,7 +1106,7 @@ namespace SlimeEscape
         /// </summary>
         bool HasHint(int lv) => lv == 1 ? _L.Doors.Count >= 2
                               : lv == 2 ? _skipFood.Count > 0
-                              : true;      // 셋째는 눌렀을 때 되는지 본다
+                              : true;      // 셋째는 HintAvailable에서 계산이 끝났는지 확인한다
 
         /// 다음에 열 수 있는 단계. 없으면 0.
         int NextHint()
@@ -1092,9 +1118,11 @@ namespace SlimeEscape
         /// 다음 힌트를 연다. 단계가 올라갈수록 알려주는 게 많아진다.
         void OpenHint()
         {
+            if (!HintAvailable) return;
             int lv = NextHint();
             if (lv == 0) return;
             _hint = lv;
+            _lastHintAt = Time.time;
             if (lv == 3) Nudge();          // 셋째 단계부터는 누를 때마다 한 걸음
         }
 
@@ -1123,6 +1151,7 @@ namespace SlimeEscape
                 case '←': Step(SnakeEngine.Dir.Left); break;
                 case '→': Step(SnakeEngine.Dir.Right); break;
                 case '↧': Step(SnakeEngine.Dir.Drop); break;
+                case '⇄': Step(SnakeEngine.Dir.Swap); break;
                 default: Debug.LogWarning("[재생] 모르는 글자 " + c); _replay = false; break;
             }
         }
@@ -1130,6 +1159,9 @@ namespace SlimeEscape
         void StartRun()
         {
             if (_demo) return;
+#if UNITY_EDITOR
+            if (_campaignTest) { _run = null; return; }
+#endif
             EndRun();                                  // 앞 판을 안 깨고 넘어갔어도 남긴다
             _run = new SnakeLog.Run { level = Def.id, best = Def.best };
             _runStart = Time.time;
@@ -1148,27 +1180,67 @@ namespace SlimeEscape
 
         void LoadProgress()
         {
-            _recs.Clear();
-            foreach (var tok in PlayerPrefs.GetString(ProgressKey, "").Split(','))
+            bool previous = !PlayerPrefs.HasKey(ProgressKey);
+            ReadRecords(PlayerPrefs.GetString(previous ? PreviousProgressKey : ProgressKey, ""), previous);
+        }
+
+        void ReadRecords(string data, bool previous)
+        {
+            _recs.Clear(); _priorClears.Clear(); _doneAtFrame = -1;
+            foreach (var tok in data.Split(','))
             {
-                if (string.IsNullOrEmpty(tok)) continue;
                 int c = tok.LastIndexOf(':');
                 if (c <= 0) continue;
-                if (int.TryParse(tok.Substring(c + 1), out int v)) _recs[tok.Substring(0, c)] = v;
+                string id = tok.Substring(0, c), score = tok.Substring(c + 1);
+                var level = System.Array.Find(_set.levels, lv => lv.id == id);
+                if (level == null) continue;
+                if (!previous && score == "old") _priorClears.Add(id);
+                else if (int.TryParse(score, out int v) && v > 0)
+                {
+                    if (previous && level.revision > 1) _priorClears.Add(id);
+                    else _recs[id] = v;
+                }
             }
         }
 
-        void SaveProgress()
+        string WriteRecords()
         {
-            if (_demo) return;
             var sb = new System.Text.StringBuilder();
             foreach (var kv in _recs)
             {
                 if (sb.Length > 0) sb.Append(',');
                 sb.Append(kv.Key).Append(':').Append(kv.Value);
             }
-            PlayerPrefs.SetString(ProgressKey, sb.ToString());
+            foreach (var id in _priorClears)
+            {
+                if (sb.Length > 0) sb.Append(',');
+                sb.Append(id).Append(":old");
+            }
+            return sb.ToString();
+        }
+
+        void SaveProgress()
+        {
+            if (_demo) return;
+#if UNITY_EDITOR
+            if (_campaignTest) return;
+#endif
+            PlayerPrefs.SetString(ProgressKey, WriteRecords());
             PlayerPrefs.Save();
+        }
+
+        // 창 크기나 기기 방향이 바뀌면 표시 영역과 칸 크기를 함께 다시 맞춘다.
+        // 타이틀에서 돌아올 때는 화면 크기가 같아도 튜토리얼용 안내판 자리를 다시 비워야 한다.
+        void FitBoard(bool force)
+        {
+            if (_cam == null || _L == null) return;
+            int w = Screen.width, h = Screen.height;
+            var rect = !Def.tutorial ? new Rect(0f, 0f, 1f, 1f)
+                     : Tall(w, h) ? new Rect(0f, GuideH, 1f, 1f - GuideH) : TutCamRect(w, h);
+            if (!force && w == _viewWidth && h == _viewHeight && _cam.rect == rect) return;
+            _viewWidth = w; _viewHeight = h;
+            _cam.rect = rect;
+            AimCamera(true);
         }
 
         /// 지금 핵이 있는 방에 카메라를 맞춘다

@@ -57,6 +57,7 @@ namespace SlimeEscape.EditorTools
             string res;
             try
             {
+                if (!ConformanceCheck.Check()) throw new InvalidOperationException("판 수순 검사 실패");
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
                 PlayerSettings.WebGL.template = "PROJECT:SlimeEscape";
                 Splash();
@@ -78,8 +79,19 @@ namespace SlimeEscape.EditorTools
             Debug.Log("[빌드] " + res);
         }
 
-        public static void Run()
+        public static void Run() => Build(false);
+
+        // 별도 출력에만 웹 진행 검사용 입력을 포함한다. 배포 빌드에는 들어가지 않는다.
+        public static void Review() => Build(true);
+
+        static void Build(bool review)
         {
+            if (!ConformanceCheck.Check())
+            {
+                Debug.LogError("[빌드] 판 수순 검사 실패");
+                EditorApplication.Exit(1);
+                return;
+            }
             var scenes = EditorBuildSettings.scenes;
             if (scenes == null || scenes.Length == 0)
             {
@@ -88,10 +100,10 @@ namespace SlimeEscape.EditorTools
                 return;
             }
 
-            var dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", Out));
+            var dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", review ? "../build/qa/walk" : Out));
             Directory.CreateDirectory(dir);
 
-            // 압축은 안 한다 — itch.io도 그냥 열리고, 로컬에서 파일로 열어봐도 동작한다
+            // 일반 로컬 HTTP 서버에서도 별도 압축 헤더 없이 불러온다.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
             //  🔴 우리 틀 (Assets/WebGLTemplates/SlimeEscape) — 기본 틀은 로고·전체화면 띠가 게임 아래를 가렸다 (09-16)
             PlayerSettings.WebGL.template = "PROJECT:SlimeEscape";
@@ -107,6 +119,7 @@ namespace SlimeEscape.EditorTools
                 locationPathName = dir,
                 target = BuildTarget.WebGL,
                 targetGroup = BuildTargetGroup.WebGL,
+                extraScriptingDefines = review ? new[] { "SLIME_CAMPAIGN_REVIEW" } : Array.Empty<string>(),
                 options = BuildOptions.None,
             };
 

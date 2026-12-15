@@ -38,6 +38,13 @@ namespace SlimeEscape
             }
         }
 
+        void ClearLinkSparks()
+        {
+            foreach (var spark in _linkSparks)
+                if (spark.sr != null) Destroy(spark.sr.gameObject);
+            _linkSparks.Clear();
+        }
+
         void TickLinkSparks()
         {
             for (int i = _linkSparks.Count - 1; i >= 0; i--)

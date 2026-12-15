@@ -30,7 +30,7 @@
                        overflow: hidden; }
       #loading .fill { width: 0%; height: 100%; border-radius: 2px; background: rgba(255,255,255,.62);
                        transition: width .15s linear; }
-      #fs { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border: 0; padding: 0;
+      #fs { position: absolute; top: 25%; right: 6px; width: 30px; height: 30px; border: 0; padding: 0;
             border-radius: 8px; background: rgba(255,255,255,.06); cursor: pointer; opacity: .35;
             transition: opacity .2s; display: none; }
       #fs:hover { opacity: 1; }
@@ -95,6 +95,12 @@
       var fill = document.querySelector("#loading .fill");
       var script = document.createElement("script");
       script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      script.onerror = function () {
+        document.querySelector("#loading").style.display = "none";
+        unityShowBanner(location.protocol === "file:"
+          ? "로컬 서버에서 실행해 주세요. SlimeEscape 폴더의 play.cmd를 열면 됩니다."
+          : "게임을 불러올 수 없습니다. 연결을 확인하고 다시 열어 주세요.", "error");
+      };
       script.onload = function () {
         var loading = document.querySelector("#loading");
         function hideLoading() {
@@ -117,7 +123,8 @@
           canvas.focus();
         }).catch(function (message) { unityShowBanner(message, "error"); });
       };
-      document.body.appendChild(script);
+      if (location.protocol === "file:") script.onerror();
+      else document.body.appendChild(script);
     </script>
   </body>
 </html>

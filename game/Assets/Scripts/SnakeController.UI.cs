@@ -29,6 +29,9 @@ namespace SlimeEscape
         /// 버튼이 커야 한다 — 작은 버튼은 그 자체가 난이도가 된다.
         void Pad(float w, float h)
         {
+            if (_volPanel || _intro || _menu) return;
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && _landed;
             //  🔴 (10-09 디테일 루프 5) 패드가 큰 판의 슬라임 · 바닥을 덮었다 → 조금 작게(0.12 → 0.105) · 옅게.
             //     손가락이 올라간 단추만 또렷해진다 (Btn 의 _btnFade).
             float b = Mathf.Clamp(Mathf.Min(w, h) * 0.105f, 44f, 96f * _uiScale);   // 버튼 한 변 · (루프 46) 상한을 화면 배율만큼 — 고해상도 폰에서 96 에 막혀 엄지보다 작았다
@@ -48,8 +51,24 @@ namespace SlimeEscape
             if (_L.Pads.Count > 0 && Btn(new Rect(qx, py + b * 0.2f, b * 1.6f, b * 0.7f), "몸 놓기"))
                 Step(SnakeEngine.Dir.Drop);
             //  🔴 슬라임 둘 · 키보드 교체 판 — 폰엔 Tab/Q 가 없다. 같은 빈 줄에 둔다 (10-08)
-            if (_L.Twin && _L.SwapKey && Btn(new Rect(qx, py + b * 0.2f, b * 1.6f, b * 0.7f), "바꾸기"))
-                Step(SnakeEngine.Dir.Swap);
+            if (_L.SwapKey)
+            {
+                _btnFade = Time.time - _bornAt < 4f ? 0.9f : 0.55f;
+                if (Btn(new Rect(qx, py + b * 0.2f, b * 1.6f, b * 0.7f), "바꾸기"))
+                    Step(SnakeEngine.Dir.Swap);
+                _btnFade = 0.55f;
+            }
+            else if (_L.Swaps.Count > 0)
+            {
+                // 키로 바꾸던 위치에 실제 교체 칸의 문양을 보여 준다.
+                float cx = qx + b * 0.8f;
+                for (int i = -1; i <= 1; i += 2)
+                    Shape(new Rect(cx + i * b * 0.13f - b * 0.09f, py + b * 0.06f, b * 0.18f, b * 0.25f),
+                          Color.white, PixelSprites.Diamond().texture);
+                var label = new Rect(qx, py + b * 0.29f, b * 1.6f, b * 0.60f);
+                InkText(label, "밟아 교체", Fit(_sSmall, "밟아 교체", label.width), Color.white, 0.9f);
+            }
+            GUI.enabled = enabled;
             if (Btn(new Rect(qx, py + b, b * 1.6f, b), "되돌리기")) Undo();
             if (Btn(new Rect(qx, py + b * 2f + m * 0.4f, b * 1.6f, b * 0.8f), "다시"))
             {
@@ -65,10 +84,10 @@ namespace SlimeEscape
         /// </summary>
         void ResetAll()
         {
-            PlayerPrefs.DeleteKey(ProgressKey);
+            PlayerPrefs.SetString(ProgressKey, "");  // 초기화 후 예전 기록을 다시 가져오지 않는다
             PlayerPrefs.DeleteKey(IntroKey);
             PlayerPrefs.Save();
-            _recs.Clear();
+            _recs.Clear(); _priorClears.Clear(); _doneAtFrame = -1;
             _trail.Clear();
             _allDone = false;
             _askReset = false;
@@ -188,11 +207,12 @@ namespace SlimeEscape
                 }
                 InkText(lr, line, lineS, new Color(0.80f, 0.84f, 0.83f, 1f), 1f);
 
-                if (_resultBest)
+                if (_resultBest || _nudges > 0)
                 {
                     var bs = new GUIStyle(_sSmall) { fontSize = Px(15f * _uiScale) };
-                    if (_menuFont != null) bs.font = _menuFont;
-                    InkText(new Rect(0, sy + sz + 42f * _uiScale, w, 22f * _uiScale), "새 기록", bs, StarLit, 1f);
+                    string note = _nudges > 0 ? "한 걸음 힌트 사용 · 별 두 개까지" : "새 기록";
+                    if (MenuFontHas(note)) bs.font = _menuFont;
+                    InkText(new Rect(0, sy + sz + 42f * _uiScale, w, 22f * _uiScale), note, bs, StarLit, 1f);
                 }
             }
 
@@ -202,20 +222,39 @@ namespace SlimeEscape
             //     전에는 다음 판으로 넘어간 뒤 목록에서 되돌아와야 했다.
             if (el > StarLead + 3 * StarBeat)
             {
-                float bw2 = Mathf.Clamp(w * 0.20f, 130f, 240f);
+                float bw2 = Mathf.Min(w * 0.28f, 220f);
                 float bh2 = Mathf.Clamp(h * 0.070f, 36f, 54f);
                 float gap2 = bw2 * 0.12f;
                 float by2 = h - bh2 - h * 0.10f;
-                float bx2 = w * 0.5f - bw2 - gap2 * 0.5f;
+                float bx2 = w * 0.5f - bw2 * 1.5f - gap2;
 
                 if (Btn(new Rect(bx2, by2, bw2, bh2), "다시 하기"))
-                { _result = false; Restart(); return; }
-                if (Btn(new Rect(bx2 + bw2 + gap2, by2, bw2, bh2), "다음 판"))
+                { RetryResult(); return; }
+                if (Btn(new Rect(bx2 + bw2 + gap2, by2, bw2, bh2), "판 고르기"))
+                { ResultMenu(); return; }
+                if (Btn(new Rect(bx2 + 2f * (bw2 + gap2), by2, bw2, bh2),
+                        LastStory ? "굴 밖으로" : LastChallenge ? "본편으로" : "다음 판"))
                 { AdvanceNow(); return; }
 
-                GUI.Label(new Rect(0, by2 + bh2 + 6f * _uiScale, w, 22f * _uiScale),
-                          "판 고르기로 가려면 뒤로", _sSmall);
+                if (!Touchy)
+                    GUI.Label(new Rect(0, by2 + bh2 + 4f, w, 20f * _uiScale),
+                              "R  다시 하기     Esc  판 고르기     Enter  계속", _sSmall);
             }
+        }
+
+        void RetryResult()
+        {
+            _result = false;
+            StartRun();
+            _hint = _nudges = 0; _nudgeShow = -9f;
+            Restart();
+        }
+
+        void ResultMenu()
+        {
+            EndRun();
+            _result = false;
+            _menu = true;
         }
 
         Texture2D _solid;
@@ -243,7 +282,7 @@ namespace SlimeEscape
         {
             //  🔴 (10-18 사장님 시안 D + 그림) **바위 선반 계단 + 계단에 붙은 좁은 굴**.
             //     판 하나 = 로비와 같은 바위 선반 하나. 슬라임이 선반을 통통 뛰어 오른쪽 위 출구 빛 쪽으로 올라간다.
-            //     한 화면에 10판씩 — 양옆 단추(← →)로 넘기고, 쪽 끝에서 넘기면 다음 굴로 간다.
+            //     한 화면에 본편 최대 열 판, 도전 여섯 판씩 — 양옆 단추(← →)로 넘기고, 쪽 끝에서 넘기면 다음 굴로 간다.
             //     ⛔ 옛 판 고르기(점선 길 지도 · 왼쪽 굴 깊이 막대 · 위아래 굴 알약)는 걷어냈다 — 되살리려면 이 커밋의 앞 판.
             if (_menuCh <= 0) { _menuCh = ChapterOf(Def); _menuPage = -1; }
             var cave = CaveOf(_menuCh);
@@ -255,7 +294,11 @@ namespace SlimeEscape
             if (n == 0) { _menuCh = ChapterOf(Def); return; }
             int pages = Mathf.Max(1, Mathf.CeilToInt(n / (float)MenuPer));
             //  -1 = 지금 할 판이 있는 쪽 · 큰 값 = 마지막 쪽 (앞 굴로 넘어왔을 때)
-            if (_menuPage < 0) { int at0 = idx.IndexOf(NextUncleared()); _menuPage = at0 >= 0 ? at0 / MenuPer : 0; }
+            if (_menuPage < 0)
+            {
+                int at = _menuCh == Challenge && _index >= _storyCount ? _index : MenuTarget();
+                _menuPage = Mathf.Max(0, idx.IndexOf(at)) / MenuPer;
+            }
             _menuPage = Mathf.Clamp(_menuPage, 0, pages - 1);
             int first = _menuPage * MenuPer, m = Mathf.Min(MenuPer, n - first);
             int maxCh = MaxChapter();
@@ -263,15 +306,16 @@ namespace SlimeEscape
 
             // ---- 선반 자리: 왼쪽 아래 → 오른쪽 위 계단 (세로 폰은 아래 → 위 지그재그) ----
             //  ⚠️ 가로 0.088 은 옆 선반과 거의 붙어 앞 판 친구가 다음 선반에 올라가 보였다 (10-18 화면) — 0.074
-            float ledW = tall ? Mathf.Clamp(w * 0.30f, 90f, 200f) : Mathf.Clamp(w * 0.074f, 62f, 150f);
+            float ledW = tall ? Mathf.Clamp(w * 0.28f, 80f, 200f)
+                              : Mathf.Clamp(w * Mathf.Min(0.106f, 0.70f / Mathf.Max(1, m - 1)), 44f, h * 0.22f);
             float ledH = ledW * 0.30f;
-            var pos = new Vector2[MenuPer];
-            for (int k = 0; k < MenuPer; k++)
+            var pos = new Vector2[m];
+            for (int k = 0; k < m; k++)
             {
-                float t = k / (float)(MenuPer - 1);
+                float t = m == 1 ? 0.5f : k / (float)(m - 1);
                 if (tall)
                     pos[k] = new Vector2(w * (k % 2 == 0 ? 0.30f : 0.70f) + (Hash(k * 7 + 3) - 0.5f) * w * 0.06f,
-                                         h * 0.86f - t * h * 0.62f);
+                                         h * 0.82f - t * h * 0.58f);
                 else
                     pos[k] = new Vector2(w * 0.12f + t * w * 0.76f,
                                          h * 0.80f - t * h * 0.46f - Mathf.Sin(t * Mathf.PI) * h * 0.04f + (k % 2 == 1 ? h * 0.04f : 0f));
@@ -294,7 +338,7 @@ namespace SlimeEscape
             {
                 //  선반마다 차지하는 자리(별 · 친구 · 슬라임 포함) — 굴은 이걸 피해서 판다 (선반이 바닥에 안 닿게)
                 var occ = new List<Rect>();
-                for (int k = 0; k < MenuPer; k++)
+                for (int k = 0; k < m; k++)
                     occ.Add(new Rect(pos[k].x - ledW * 0.5f, pos[k].y - ledH * 2.4f, ledW, ledH * 3.4f));
                 float gapC = tall ? w * 0.05f : ledW * 0.45f, gapF = tall ? w * 0.05f : ledW * 0.42f;
                 string key = (int)w + "x" + (int)h + ":" + _menuCh + ":" + _menuPage;
@@ -303,10 +347,10 @@ namespace SlimeEscape
             }
 
             //  배경은 제자리 · 선반 · 뛴 자국 · 별만 민다
-            if (slideX != 0f) for (int k = 0; k < MenuPer; k++) pos[k].x += slideX;
+            if (slideX != 0f) for (int k = 0; k < m; k++) pos[k].x += slideX;
 
             // ---- 뛴 자국 — 선반 위에서 다음 선반 위로 둥근 호. 지나온 길은 슬라임 초록 ----
-            int nowAt = idx.IndexOf(NextUncleared());
+            int nowAt = idx.IndexOf(MenuTarget());
             for (int k = 0; k + 1 < m; k++)
             {
                 Vector2 a = pos[k] + new Vector2(0f, -ledH * 0.9f), b = pos[k + 1] + new Vector2(0f, -ledH * 0.9f);
@@ -417,7 +461,7 @@ namespace SlimeEscape
             }
 
             // ---- 넘기기 — 양옆 가장자리 ----
-            bool canPrev = _menuPage > 0 || _menuCh > 1;
+            bool canPrev = _menuPage > 0 || (_menuCh > 1 && _menuCh != Challenge);
             bool canNext = _menuPage < pages - 1 || _menuCh < maxCh;
             float aw = Mathf.Clamp(Mathf.Min(w, h) * 0.075f, 34f, 58f);
             //  세로 폰은 가운데에 두면 선반을 가린다 — 아래 양 구석으로
@@ -428,12 +472,19 @@ namespace SlimeEscape
             // ---- 머리글 ----
             int got = 0;
             foreach (int k in idx) got += Stars(_set.levels[k]);
-            TopBar(w, h, "제 " + _menuCh + " 굴    ★ " + got + " / " + (n * 3),
+            string chName = _menuCh == Challenge ? "도전" : _menuCh + "굴  " + CaveNames[_menuCh - 1];
+            TopBar(w, h, chName + "    ★ " + got + " / " + (n * 3),
                    () => { _menu = false; _title = true; }, false, false);
 
             // ---- 아래: 쪽 · 가리키는 판 ----
             float bot = 84f * _uiScale;
-            if (hover >= 0 && Unlocked(hover))
+            if ((hover >= 0 && !Unlocked(hover)) || nowAt < 0)
+            {
+                int need = (hover >= 0 ? hover : idx[0]) - _doneCount - 3;
+                string locked = "본편을 " + need + "판 더 깨면 열립니다";
+                GUI.Label(new Rect(0, h - bot + 4f, w, 22f * _uiScale), locked, _sMid);
+            }
+            else if (hover >= 0)
             {
                 var d = _set.levels[hover];
                 string line = d.id;
@@ -442,6 +493,7 @@ namespace SlimeEscape
                     bool gs = rec < StarBit;
                     line += "   ·   " + (gs ? rec - 0 : rec - StarBit) + "걸음";
                 }
+                else if (_priorClears.Contains(d.id)) line += "   ·   새로 바뀐 판";
                 else if (d.cut > 0) line += "   ·   커트 " + d.cut + "걸음";
                 GUI.Label(new Rect(0, h - bot + 4f, w, 22f * _uiScale), line, _sMid);
             }
@@ -453,12 +505,15 @@ namespace SlimeEscape
                                        : "판을 눌러 시작 · ← → 넘기기 · 게임 중 Esc 로 여기로"), _sSmall);
             }
 
-            if (Btn(new Rect(12f, h - 34f * _uiScale, 84f * _uiScale, 26f * _uiScale), "설명"))
-            { _intro = true; _introFrom = 2; _askReset = false; }
+            if (Btn(new Rect(w - 12f - 108f * _uiScale, h - 40f * _uiScale, 108f * _uiScale, 34f * _uiScale),
+                    _menuCh == Challenge ? "본편으로" : Touchy ? "도전" : "도전  C"))
+            { ToggleChallenge(); return; }
+            if (Btn(new Rect(12f, h - 40f * _uiScale, 84f * _uiScale, 34f * _uiScale), "설명"))
+            { OpenGuide(2); _askReset = false; }
         }
 
         /// 판 고르기 한 쪽에 몇 판 (10-18 시안 D)
-        const int MenuPer = 10;
+        int MenuPer => _menuCh == Challenge ? 6 : 10;
 
         /// <summary>
         /// 판 고르기 쪽 넘기기. 쪽 끝에서 넘기면 **옆 굴**로 — 앞 굴로 가면 그 굴의 마지막 쪽에서 선다.
@@ -473,7 +528,7 @@ namespace SlimeEscape
             int p = _menuPage + d;
             if (p < 0)
             {
-                if (_menuCh > 1) { _menuCh--; _menuPage = 999; }      // Menu 가 마지막 쪽으로 줄인다
+                if (_menuCh > 1 && _menuCh != Challenge) { _menuCh--; _menuPage = 999; }      // Menu 가 마지막 쪽으로 줄인다
             }
             else if (p >= pages)
             {
@@ -555,6 +610,13 @@ namespace SlimeEscape
             float lit = fit ? 0.55f + 0.45f * Mathf.Sin(Time.time * 9f)
                             : Mathf.Max(spark, 0.22f * breathe);
 
+            // 홈에서 빠져나온 머리는 낙하가 끝난 자리에서 두 번만 빛난다.
+            float age = Time.time - _freeHeadAt;
+            float focus = age < 1.35f ? Mathf.Sin(Mathf.Clamp01((age - 0.25f) / 1.1f) * Mathf.PI * 2f) : 0f;
+            focus *= focus;
+            lit = Mathf.Max(lit, focus);
+            s *= 1f + 0.22f * focus;
+
             //  🔴 **눈처럼 가는 쪽으로 쏠린다** (09-03 사장님).
             //     ⚠️ 09-02 엔 일부러 이마 가운데에 못박았었다 — 홈의 마름모와
             //        **같은 자리**여야 짝이 보인다고 봤기 때문이다. 그건 과했다:
@@ -568,7 +630,7 @@ namespace SlimeEscape
             _keyGlow.transform.position = at;
             _keyGlow.transform.localScale = new Vector3(kh * 1.9f, kh * 1.9f, 1f);
             var gc = CoreCol;
-            gc.a = 0.10f + 0.26f * lit;
+            gc.a = 0.10f + 0.26f * lit + 0.18f * focus;
             _keyGlow.color = gc;
 
             _keyRing.transform.position = at;
@@ -584,6 +646,8 @@ namespace SlimeEscape
         void CloseIntro()
         {
             _intro = false;
+            _guideCam.enabled = false;
+            _guideSlide = -1;
             _title = false;
             //  🔴 들어온 자리로 돌아간다 (09-16). 전에는 어디서 들어가든 판 고르기로 갔다 —
             //     판을 풀다 조작을 확인하면 판이 사라져 버렸다. 첫 실행(0)만 전처럼 판 고르기로.
@@ -697,7 +761,7 @@ namespace SlimeEscape
             float bh = Mathf.Clamp(h * 0.052f, 30f, 44f);
             //  (10-20 루프 45) 폰(터치)에선 손가락으로 누른다 — 가로 폰에서 30화소, 고해상도 폰에선 44 에 막혀 더 작았다.
             //     화면 높이의 9.5% 이상 (높이 390pt 폰이면 약 37pt). 화소 수와 상관없이 같은 손가락 크기가 된다
-            if (Touchy) bh = Mathf.Max(bh, h * 0.095f);
+            if (Touchy) bh = Mathf.Max(bh, Mathf.Min(h * 0.095f, w * 0.115f));
             //  🔴 가장자리에서 **떼어 놓는다.** 여백이 10픽셀뿐이라 화면 테두리에 붙어
             //     "잘린 것" 처럼 보였다 (09-04 사장님 화면). 좌우도 같은 만큼 띄운다.
             float pad = Mathf.Clamp(h * 0.026f, 14f, 30f);
@@ -763,7 +827,7 @@ namespace SlimeEscape
                 float qw = Mathf.Clamp(bh * 0.9f, 30f, 52f);
                 rx -= qw + pad * 0.45f;
                 if (Btn(new Rect(rx, by0, qw, bh0), "?"))
-                { _intro = true; _introFrom = 1; _askReset = false; }   // 이 띠는 판에서만 ? 를 보여준다
+                { OpenGuide(1); _askReset = false; }   // 이 띠는 판에서만 ? 를 보여준다
 
                 //  🔴 **힌트는 ? 왼쪽에 아이콘으로** (09-16 사장님: *"? 왼쪽에 번쩍 하면서 아이콘으로
                 //     표시되는 게 나을듯"*). 전에는 **오른쪽 아래에 글자 단추**로 떴다 —
@@ -771,12 +835,12 @@ namespace SlimeEscape
                 //  🔴 나타날 때 **한 번 번쩍**인다. 오래 막혀야 나오는 것이라 조용히 떠 있으면 못 본다.
                 //  ⚠️ `help` 를 그대로 쓴다 — 이 띠가 ? 를 보여주는 곳(판 화면)이 곧 힌트가 필요한 곳이다.
                 //     플래그를 따로 두면 부르는 쪽을 전부 고쳐야 한다.
-                if (Stuck != _hintWasStuck)
+                if (HintAvailable != _hintWasStuck)
                 {
-                    _hintWasStuck = Stuck;
-                    if (Stuck) _hintAt = Time.time;
+                    _hintWasStuck = HintAvailable;
+                    if (HintAvailable) _hintAt = Time.time;
                 }
-                if (Stuck)
+                if (HintAvailable)
                 {
                     float iw = Mathf.Clamp(bh * 0.9f, 30f, 52f);
                     rx -= iw + pad * 0.45f;
@@ -791,8 +855,7 @@ namespace SlimeEscape
                     Shape(new Rect(ir.x + iw * 0.24f, ir.y + bh0 * 0.18f, iw * 0.52f, bh0 * 0.64f),
                           ic, PixelSprites.Bulb().texture);
 
-                    //  이미 진 자리에서는 눌러도 아무것도 안 연다 — 되돌리라는 글이 따로 뜬다
-                    if (click && !(_lostSet != null && _lostSet.IsLost(_st))) OpenHint();
+                    if (click) OpenHint();
                 }
             }
             return by0 + bh0;
@@ -1312,7 +1375,8 @@ namespace SlimeEscape
             float rowH = Mathf.Clamp(h * 0.085f, 38f, 64f);
             float colW = Mathf.Clamp(w * 0.30f, 200f, 380f);
             float rx = w - Mathf.Clamp(w * 0.10f, 28f, 120f) - colW;
-            float ry = h * 0.44f, gap = rowH * 1.12f;
+            float gap = rowH * 1.12f;
+            float ry = Mathf.Min(h * 0.41f, h * 0.96f - gap * (Application.platform == RuntimePlatform.WebGLPlayer ? 4f : 5f));
 
             //  연출이 도는 동안에는 아무것도 못 누른다 — 두 번 누르면 두 번 넘어간다
             if (_startAt >= 0f) return;
@@ -1337,7 +1401,13 @@ namespace SlimeEscape
             if (BtnText(new Rect(rx, ry + gap, colW, rowH), "이어하기", HasSave))
             { StartShowBegin(1); return; }
 
-            if (BtnText(new Rect(rx, ry + gap * 2f, colW, rowH), "설정"))
+            if (BtnText(new Rect(rx, ry + gap * 2f, colW, rowH), "판 고르기"))
+            {
+                _title = false; _menu = true; _menuPage = -1;
+                _menuCh = ChapterOf(_set.levels[NextUncleared()]);
+                return;
+            }
+            if (BtnText(new Rect(rx, ry + gap * 3f, colW, rowH), "설정"))
             {
                 //  🟢 슬라임은 **끄지 않는다** (09-16) — 설정도 같은 무대(TitleStage)를 쓴다.
                 //     예전엔 여기서 껐다: "안 끄면 설정 화면 왼쪽에 슬라임이 그대로 남는다" — 이제 그게 바라는 것이다.
@@ -1346,7 +1416,7 @@ namespace SlimeEscape
 
             //  🔴 웹에서는 **숨긴다** — 브라우저 탭은 게임이 못 닫아서 눌러도 아무 일도 안 일어났다 (09-13)
             if (Application.platform != RuntimePlatform.WebGLPlayer
-                && BtnText(new Rect(rx, ry + gap * 3f, colW, rowH), "나가기"))
+                && BtnText(new Rect(rx, ry + gap * 4f, colW, rowH), "나가기"))
             {
                 //  🔴 웹에서는 아무 일도 안 일어난다 — 브라우저 탭은 게임이 못 닫는다.
                 //     윈도우·안드로이드·iOS 에서만 실제로 꺼진다.
@@ -1454,7 +1524,7 @@ namespace SlimeEscape
             //  (10-19 루프 31) 지우기를 물을 땐 이 자리에 **무엇이 지워지는지** 적는다 — 전엔 단추 글만 「정말 지웁니다」로 바뀌었다
             if (_askReset) WipeWarn(new Rect(bx, by + gap * 2f, bw, bh), bh);
             else if (BtnText(new Rect(bx, by + gap * 2f, bw, bh), "조작 안내 다시 보기"))
-            { _settings = false; _intro = true; _introFrom = 3; return; }
+            { _settings = false; OpenGuide(3); return; }
 
             if (_askReset)
             {
@@ -1481,63 +1551,6 @@ namespace SlimeEscape
                     return;
                 }
             }
-        }
-
-        void Intro(float w, float h)
-        {
-            float s = Mathf.Clamp(h * 0.055f, 22f, 52f);          // 색 조각 한 변
-            float gap = s * 1.5f;
-            float y = h * 0.5f - gap * 2.6f;
-            //  🔴 (10-09 디테일 루프 7) 설명 묶음을 **글 길이에 맞춰 가운데**에 둔다.
-            //     전에는 왼쪽 끝(가운데 - 320)에 붙어 있어 제목 · 조작 줄(가운데 정렬)과 어긋나 왼쪽으로 쏠렸다.
-            string[] lines = { "이게 나. 한 칸씩 움직인다", "조각을 먹으면 몸이 길어진다",
-                               "여기를 몸으로 채운다. 남아도 모자라도 안 된다", "머리의 마름모가 여기 앉아야 끝난다" };
-            float maxW = 0f;
-            foreach (var ln in lines) maxW = Mathf.Max(maxW, _sMid.CalcSize(new GUIContent(ln)).x);
-            float blockW = s * 1.5f + maxW;
-            float x = Mathf.Max(16f, w * 0.5f - blockW * 0.5f);
-
-            //  🔴 판 위에 **그냥 겹쳐 그리고 있었다** — 설명 글이 뒤의 판(홈·조각)과 섞여 안 읽혔다 (09-13 화면).
-            //  ⚠️ (10-09) 0.94 로 덮었더니 뒤 판이 **흐린 네모로 비쳐** 지저분했다 → 완전히 덮는다.
-            var veil = BgCol; veil.a = 1f;
-            Tex(new Rect(0, 0, w, h), veil);
-            //  (10-18 다듬기 루프 3) 단색 덮개 → 로비와 같은 **굴 속 방** (설명 카드는 그 위에 또렷하게)
-            GUI.DrawTexture(new Rect(0, 0, w, h), LobbyRoomTex((int)w, (int)h, Rect.zero));
-            //  설명 네 줄 뒤에 옅은 카드 — 한 묶음으로 읽히게
-            var cardR = new Rect(x - s * 0.9f, y - s * 0.75f, blockW + s * 1.8f, gap * 3f + s * 2.5f);
-            InkBehind(cardR, PixelSprites.Soft().texture, 1f);
-            Shape(cardR, veil, PixelSprites.Soft().texture);   // 카드는 반투명이라 테두리 판이 비치지 않게 바탕을 한 겹 다시
-            Shape(cardR, new Color(1f, 1f, 1f, 0.045f), PixelSprites.Soft().texture);
-
-            //  (10-18 다듬기 루프 3) 제목도 메뉴와 같은 굵은 글자 + 테
-            var tS = new GUIStyle(_sBig) { fontSize = Px(Mathf.Clamp(s * 0.85f, 22f, 44f)) };
-            if (_menuFont != null) tS.font = _menuFont;
-            InkText(new Rect(0, y - gap * 2.1f, w, s * 1.6f), "슬라임 탈출", tS, new Color(0.90f, 0.93f, 0.91f, 1f), 1f);
-
-            //  글 폭은 **화면 안에서** 잰다 — 620 고정이라 세로 폰(390)에서 오른쪽이 잘렸다 (09-13).
-            float tw = w - (x + s * 1.5f) - 16f;
-            Row(x, y, s, BodyCol, new Color(0, 0, 0, 0), lines[0], _sMid, false, tw);
-            y += gap;
-            Row(x, y, s, Floor, FoodCol, lines[1], _sMid, false, tw);
-            y += gap;
-            //  🔴 홈 테두리는 **FrameCol**(형광 초록)이다. HoleEdge 는 칸이 앉을 때
-            //     한 번 번쩍이는 색이라, 여기 쓰면 게임에 없는 색을 가르치게 된다.
-            Row(x, y, s, FrameCol, HoleCol, lines[2], _sMid, false, tw);
-            y += gap;
-            Row(x, y, s, HoleCol, CoreCol, lines[3], _sMid, true, tw);
-            y += gap * 1.5f;
-
-            string keys = Touchy ? "버튼으로 움직인다  ·  되돌리기는 몇 번이든 된다"
-                                 : "← ↑ ↓ →  움직이기      Z  되돌리기      R  처음부터";
-            GUI.Label(new Rect(0, y, w, s), keys, Fit(_sMid, keys, w - 32f));
-            //  ⛔ 여기 있던 「처음부터 다시」(진행 초기화) 단추를 뺐다 (09-13, todo 「없어야 할 것」).
-            //     규칙을 보러 ? 로 들어오는 자리라 실수로 누르기 쉬웠고, 초기화가 세 군데였다.
-            //     지우는 길은 타이틀 「새로 하기」(물어봄) · 설정 「진행 지우기」 둘로 충분하다.
-
-            //  (10-19 루프 32) 화면 아래에 못박아 두었더니 굴 방 **바닥 테두리 선이 글자를 가로질렀다** →
-            //     조작 안내 바로 아래, 바닥선(약 86%) 위에서 멈춘다
-            GUI.Label(new Rect(0, Mathf.Min(y + s * 1.8f, h * 0.86f - s), w, s),
-                Touchy ? "화면을 누르면 시작" : "아무 키나 누르면 시작", _sSmall);
         }
 
         //  ⛔ Styles 는 SnakeController.Widgets.cs 로 옮겼다 (09-17 리팩토링).
@@ -1589,9 +1602,19 @@ namespace SlimeEscape
             //  🔴 **여기가 맨 끝이다.** 판 화면 그리는 도중에 불렀더니 뒤에 오는 홈 점·걸음/커트 줄이
             //     그 위로 올라와 글자가 포개졌다 (09-17 폰 화면). 다 그린 뒤에 얹어야 안 덮인다.
             //     넘김 막보다도 뒤다 — 화면이 바뀌며 스며 나오는 동안에도 알림은 보여야 한다.
-            if (room == 0) CaveBanner(Screen.width, Screen.height);
+            if (room == 0 && !_allDone && !_result) CaveBanner(Screen.width, Screen.height);
             //  판 걸러내기 표 — 개발자 모드에서만 뜬다 (09-20)
             PickHud(Screen.width, Screen.height);
+        }
+
+        // 채운 홈은 머리가 떠난 뒤에도 꽉 찬 것으로 센다. 아직 열린 홈은 조종 중인 몸만 센다.
+        int HomeCoverage(int i)
+        {
+            var home = _L.Doors[i];
+            if ((_st.Dm & (1 << i)) != 0) return home.Cells.Count;
+            int n = 0;
+            foreach (int cell in _st.Body) if (home.Set.Contains(cell)) n++;
+            return n;
         }
 
         void OnGUIBody()
@@ -1604,13 +1627,18 @@ namespace SlimeEscape
             //  타이틀은 시범을 **직접 켠다** (아래 Title 참고). 여기서 끄면 안 된다.
             //  설정도 같은 무대를 쓴다 (09-16, TitleStage) — 설정을 나가면 다음 프레임에 여기서 꺼진다.
             if (_guideCam != null && _guideCam.enabled && !_title && !_settings
-                && (!Def.tutorial || _menu || _intro))
+                && !_intro && (!Def.tutorial || _menu || _result))
                 _guideCam.enabled = false;
             Styles();
             float w = Screen.width, h = Screen.height;
             var def = Def;
-            int filled = SnakeEngine.Filled(_L, _st);
-            int need = _L.Target.Count;
+            int filled = 0, need = 0, finished = 0;
+            for (int i = 0; i < _L.Doors.Count; i++)
+            {
+                need += _L.Doors[i].Cells.Count;
+                filled += HomeCoverage(i);
+                if ((_st.Dm & (1 << i)) != 0) finished++;
+            }
 
             //  🔴 타이틀·설정이 제일 앞이다. 뒤에 두면 판 화면이 먼저 그려져
             //     한 프레임 깜빡인다.
@@ -1620,53 +1648,16 @@ namespace SlimeEscape
             if (_intro)
             {
                 Intro(w, h);
-                // 버튼을 눌렀으면 GUI.Button이 이미 먹었다. 그 밖을 눌렀을 때만 닫는다
-                if (Event.current.type == EventType.MouseDown && !_askReset) CloseIntro();
                 return;
             }
 
             if (_result) { Result(w, h); return; }
             if (_menu) { Menu(w, h); return; }
 
-            // ---- 다 깼으면 결과만 보여준다 ----
-            //    🔴 WebGL은 파일을 못 쓴다. 이 화면이 기록을 돌려받는 유일한 통로다.
             if (_allDone)
             {
-                //  🔴 (10-18 사장님 엔딩 시안 A) 먼저 「굴 밖으로」 장면 (SnakeController.Ending.cs).
-                //     아무 키나 누르면 아래의 친구 시험용 기록 표로 넘어온다
-                if (!_endTable) { EndingScene(w, h); return; }
-                //  (10-19 루프 33) 표로 넘어오면 덮개가 없어 **마지막 판이 표 뒤로 비쳤다** → 엔딩 배경을 어둡게 깐다
-                if (Event.current.type == EventType.Repaint)
-                {
-                    GUI.DrawTexture(new Rect(0, 0, w, h), EndingTex((int)w, (int)h));
-                    GUI.DrawTexture(new Rect(0, 0, w, h), Solid(new Color(BgCol.r, BgCol.g, BgCol.b, 0.86f)));
-                }
-                GUI.Label(new Rect(0, 40, w, 30), "다 깼습니다. 고맙습니다!", _sBig);
-                GUI.Label(new Rect(0, 74, w, 24),
-                    "이 화면을 찍어서 보내주세요", _sMid);
-                // 🔴 표는 줄이 밀리면 안 된다. 화면 폭에 맞춰 상자를 잡고 글씨를 줄인다.
-                //    (08-30: 좁은 화면에서 머리글이 세 줄로 접혀 판을 덮었다)
-                float bw = Mathf.Min(w - 32f, 620f);
-                float bh = Mathf.Min(h - 190f, 74f + 20f * (SnakeLog.Runs.Count + 2));
-                var box = new Rect(w * 0.5f - bw * 0.5f, 104f, bw, bh);
-                GUI.Box(box, GUIContent.none);
-                var tbl = new GUIStyle(_sSmall)
-                {
-                    alignment = TextAnchor.UpperLeft,
-                    wordWrap = false,
-                    fontSize = Mathf.Clamp(Mathf.RoundToInt(bw / 36f), 9, 15),
-                };
-                tbl.normal.textColor = new Color(1f, 1f, 1f, 0.78f);
-                //  (10-22 루프 89) 칸에 드는 줄 수만큼 — 넘치면 최근 판만 (머리글 한 줄 빼고)
-                float lineH = Mathf.Max(1f, tbl.lineHeight);
-                int fitRows = Mathf.Max(1, Mathf.FloorToInt((box.height - 44f) / lineH) - 1);
-                GUI.Label(new Rect(box.x + 12, box.y + 8, box.width - 24, box.height - 44),
-                          SnakeLog.Table(fitRows), tbl);
-                GUI.Label(new Rect(box.x + 12, box.yMax - 32, box.width - 24, 24),
-                          SnakeLog.Summary(), tbl);
-                GUI.Label(new Rect(0, h - 56, w, 22),
-                    "재미있었는지 · 어디서 막혔는지 · 그만두고 싶었는지 한 줄만 적어주시면 큰 도움이 됩니다", _sMid);
-                GUI.Label(new Rect(0, h - 32, w, 20), "R  처음부터 다시", _sSmall);
+                if (_endTable) EndingSummary(w, h);
+                else EndingScene(w, h);
                 return;
             }
 
@@ -1722,11 +1713,7 @@ namespace SlimeEscape
             //     여기(띠 바로 뒤)에서 그렸더니 **뒤에 오는 홈 점·걸음/커트 줄이 그 위에 올라와**
             //     글자가 포개져 안 읽혔다 (09-17 폰 844x390 화면). 맨 마지막에 그려야 안 덮인다.
 
-            //  🔴 (10-09 디테일 루프 3) **정보 한 줄 · 알약 하나** — 글자 원(○●) · 「문 0/2」 · 걸음/커트가
-            //     두 줄로 흩어져 판 위 허공에 떠 있었다. 어두운 알약 하나에 모은다:
-            //       [ ● ● ○ ○ ○ │ 문 0/2 │ ☆ 0걸음 · 커트 15 ]
-            //     홈 점은 글자가 아니라 **도형 점**으로 — 채운 칸은 홈 테 색으로 밝다.
-            //     ⚠️ 칸이 많으면(14 넘게) 점 대신 「채움 n/m」 글로 줄인다 — 알약이 화면을 가로지른다.
+            // 홈마다 색과 점 묶음을 나누고, 좁은 화면에서는 점 간격부터 줄인다.
             {
                 var st = new GUIStyle(_sSmall) { alignment = TextAnchor.MiddleLeft };
                 //  (10-18 다듬기 루프 6) 메뉴 · 이름표와 같은 둥근 글꼴로 맞춘다 — 작아서 테는 안 두르고 밝기만 올린다
@@ -1735,26 +1722,28 @@ namespace SlimeEscape
                 float dot = Mathf.Max(7f, 9f * _uiScale), dg = 5f * _uiScale;
                 bool useDots = need <= 14;
                 string fillTxt = useDots ? null : "채움 " + filled + "/" + need;
-                string doorTxt = null;
-                if (_L.Doors.Count > 1)
-                {
-                    int openCount = 0;
-                    for (int i = 0; i < _L.Doors.Count; i++) if ((_st.Dm & (1 << i)) != 0) openCount++;
-                    doorTxt = "문 " + openCount + "/" + _L.Doors.Count;
-                }
+                string doorTxt = _L.Doors.Count > 1 ? "홈 " + finished + "/" + _L.Doors.Count : null;
                 string stepTxt = null;
                 if (_L.Star >= 0 || def.cut > 0)
                 {
                     stepTxt = _steps + "걸음";   // (10-10) 앞의 ★/☆ 는 친구 아이콘으로 — 아래에서 그린다
                     if (def.cut > 0) stepTxt += "  ·  커트 " + def.cut;
                 }
-                float w0 = useDots ? need * (dot + dg) - dg : st.CalcSize(new GUIContent(fillTxt)).x;
+                float groupGap = 9f * _uiScale;
+                float w0 = useDots ? need * (dot + dg) - dg + groupGap * (_L.Doors.Count - 1)
+                                   : st.CalcSize(new GUIContent(fillTxt)).x;
                 float w1 = doorTxt != null ? st.CalcSize(new GUIContent(doorTxt)).x : 0f;
                 float fic = _L.Star >= 0 ? ph * 0.74f : 0f;                  // 친구 아이콘 자리
                 float sep = gapX * 2f + 1f;
                 //  (10-19 루프 26) 친구 아이콘이 「0걸음」에 붙어 걸음 아이콘처럼 읽혔다 → 제 칸을 따로 (구분선)
                 float w2 = stepTxt != null ? st.CalcSize(new GUIContent(stepTxt)).x + (fic > 0f ? fic * 0.8f + sep : 0f) : 0f;
-                float pw = pad * 2f + w0 + (doorTxt != null ? sep + w1 : 0f) + (stepTxt != null ? sep + w2 : 0f);
+                float fixedWidth = pad * 2f + (doorTxt != null ? sep + w1 : 0f) + (stepTxt != null ? sep + w2 : 0f);
+                if (useDots && fixedWidth + w0 > w - 12f)
+                {
+                    float scale = Mathf.Clamp01((w - 12f - fixedWidth) / w0);
+                    dot *= scale; dg *= scale; groupGap *= scale; w0 *= scale;
+                }
+                float pw = fixedWidth + w0;
                 float px = w * 0.5f - pw * 0.5f, py = barY + 6f * _uiScale;
                 var pill = BgCol; pill.a = 1f;   // 불투명 — 반투명이면 양 끝 반원과 겹치는 자리가 진해진다
                 //  ⚠️ Round 를 길게 늘이면 끝이 **렌즈 모양**이 된다 (10-09 화면) — 가운데 네모 + 양 끝 반원
@@ -1765,16 +1754,24 @@ namespace SlimeEscape
                 float x = px + pad, cy = py + ph * 0.5f;
                 if (useDots)
                 {
-                    var on = RailOf(0);
-                    for (int i = 0; i < need; i++)
+                    float dx = x;
+                    for (int j = 0; j < _L.Doors.Count; j++)
                     {
-                        var dr = new Rect(x + i * (dot + dg), cy - dot * 0.5f, dot, dot);
-                        if (i < filled) Shape(dr, on, PixelSprites.Disc().texture);
-                        else
+                        if (j != 0) dx += groupGap;
+                        int covered = HomeCoverage(j);
+                        var on = RailOf(j);
+                        var rim = Color.Lerp(on, Color.white, 0.18f);
+                        rim.a = _L.Doors.Count > 1 ? 0.67f : 0.42f;
+                        for (int i = 0; i < _L.Doors[j].Cells.Count; i++)
                         {
-                            Shape(dr, new Color(1f, 1f, 1f, 0.35f), PixelSprites.Disc().texture);
-                            var inner = new Rect(dr.x + dot * 0.22f, dr.y + dot * 0.22f, dot * 0.56f, dot * 0.56f);
-                            var hole = BgCol; hole.a = 1f; Shape(inner, hole, PixelSprites.Disc().texture);
+                            var dr = new Rect(dx, cy - dot * 0.5f, dot, dot);
+                            Shape(dr, i < covered ? on : rim, PixelSprites.Disc().texture);
+                            if (i >= covered)
+                            {
+                                var inner = new Rect(dx + dot * 0.22f, dr.y + dot * 0.22f, dot * 0.56f, dot * 0.56f);
+                                Shape(inner, pill, PixelSprites.Disc().texture);
+                            }
+                            dx += dot + dg;
                         }
                     }
                 }
@@ -1835,9 +1832,11 @@ namespace SlimeEscape
                         float age = Time.time - _nudgeShow;
                         float fadeA = Mathf.Clamp01(age / 0.15f) * Mathf.Clamp01((2.2f - age) / 0.35f);
                         bool lost = _lostSet != null && _lostSet.IsLost(_st);   // 판별기가 아직 없으면 진 자리로 안 친다
-                        if (lost || _nudgeDir == SnakeEngine.Dir.Drop)
+                        if (lost || _nudgeDir == SnakeEngine.Dir.Drop || _nudgeDir == SnakeEngine.Dir.Swap)
                         {
-                            string say = lost ? "여긴 이미 진 자리다. 되돌리세요" : "여기서 몸을 놓으세요";
+                            string say = lost ? "여기서는 되돌려 보세요"
+                                       : _nudgeDir == SnakeEngine.Dir.Swap ? (Touchy ? "바꾸기를 누르세요" : "Q 키로 바꾸세요")
+                                       : "여기서 몸을 놓으세요";
                             var ns2 = new GUIStyle(_sMid) { alignment = TextAnchor.MiddleCenter };
                             ns2.normal.textColor = new Color(StarLit.r, StarLit.g, StarLit.b, fadeA);
                             float tw2 = ns2.CalcSize(new GUIContent(say)).x + 36f * _uiScale, th2 = 30f * _uiScale;
@@ -1865,16 +1864,17 @@ namespace SlimeEscape
                             InkRing(new Rect(c.x - d * 0.56f, c.y - d * 0.56f, d * 1.12f, d * 1.12f), PixelSprites.Disc().texture, fadeA);
                             Shape(new Rect(c.x - d * 0.56f, c.y - d * 0.56f, d * 1.12f, d * 1.12f), ring, PixelSprites.Disc().texture);
                             Shape(new Rect(c.x - d * 0.5f, c.y - d * 0.5f, d, d), bub, PixelSprites.Disc().texture);
-                            var ar = new GUIStyle(_sBig) { alignment = TextAnchor.MiddleCenter, fontSize = Px(Mathf.Clamp(d * 0.62f, 14f, 40f)) };
-                            ar.normal.textColor = ring;
-                            GUI.Label(new Rect(c.x - d * 0.5f, c.y - d * 0.52f, d, d), "↑↓←→"[(int)_nudgeDir].ToString(), ar);
+                            var arrow = new Rect(c.x - d * 0.32f, c.y - d * 0.32f, d * 0.64f, d * 0.64f);
+                            Shape(arrow, ring, PixelSprites.NavArrow((int)_nudgeDir));
                         }
                     }
-                    string note = _tooBig ? "이 판은 너무 커서 다음 걸음은 못 알려드립니다"
-                                : _hint == 1 ? "먼저 채울 홈이 깜빡입니다"
-                                : _hint == 2 ? "잿빛 조각은 먹으면 안 됩니다"
-                                : _nudges > 0 ? "다음 걸음을 " + _nudges + "번 봤습니다. 이 판은 별 셋을 못 받습니다"
+                    string note = _hint == 1 ? "먼저 채울 홈이 깜빡입니다"
+                                : _hint == 2 ? "잿빛 조각은 남겨 보세요"
+                                : _nudges > 0 ? "한 걸음 힌트 사용 · 별 두 개까지"
                                 : null;
+                    if (_nudges == 0 && (_hint == 0 || Time.time - _lastHintAt > 4f)
+                        && HintAvailable && NextHint() == 3 && !_lostSet.IsLost(_st))
+                        note = "전구로 한 걸음 보기 · 별 두 개까지";
                     //  (10-18 다듬기 루프 7) 가로 폰에서 이 줄이 **판 바닥 위에 겹쳐** 안 읽혔다 — 어두운 알약을 깔고 그 위에.
                     //     긴 줄표(—)는 마침표로 (문구 규칙)
                     if (note != null)
@@ -1894,14 +1894,20 @@ namespace SlimeEscape
                     }
                 }
 
-                //  (10-23 루프 106) 키보드 교체 판(50판)에 Tab 안내가 없었다 — 폰엔 「바꾸기」 단추가 있는데 PC 는 알 길이 없었다
                 if (!Touchy)
-                    GUI.Label(new Rect(0, h - 34, w, 22),
-                        _L.Pads.Count > 0
-                          ? "← ↑ ↓ →      Space  몸 놓기      Z  되돌리기      R  처음부터"
-                          : _L.Twin && _L.SwapKey
-                          ? "← ↑ ↓ →      Tab  바꾸기      Z  되돌리기      R  처음부터"
-                          : "← ↑ ↓ →      Z  되돌리기      R  처음부터", _sSmall);
+                {
+                    string controls = _L.Pads.Count > 0 ? "← ↑ ↓ →      Space  몸 놓기      Z  되돌리기      R  처음부터"
+                        : _L.SwapKey ? "← ↑ ↓ →  밝은 슬라임 이동      Q / Tab  바꾸기      Z  되돌리기      R  처음부터"
+                        : _L.Swaps.Count > 0 ? "← ↑ ↓ →      마름모 두 개를 밟아 교체      Z  되돌리기      R  처음부터"
+                        : "← ↑ ↓ →      Z  되돌리기      R  처음부터";
+                    var controlsRect = new Rect(0, h - 34f * _uiScale, w, 24f * _uiScale);
+                    if (ExplainPad)
+                    {
+                        const string help = "마름모가 두 개인 칸을 밟으면 조작이 바뀌어요";
+                        InkText(controlsRect, help, Fit(_sSmall, help, w - 16f), Color.white, 1f);
+                    }
+                    else GUI.Label(controlsRect, controls, Fit(_sSmall, controls, w - 16f));
+                }
 
                 // ⛔ 판 아래 안내 문장(Coach)은 일반 판에서 뺐다 (09-12 사장님: "튜토일 때만").
                 //    튜토리얼에서는 오른쪽 안내판(Guide)이 그대로 Coach() 를 보여준다.

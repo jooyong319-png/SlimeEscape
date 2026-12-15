@@ -115,7 +115,7 @@ namespace SlimeEscape
             var st2 = new GUIStyle(st) { alignment = TextAnchor.MiddleRight };
             st2.normal.textColor = new Color(1, 1, 1, 0.30f);
             GUI.Label(new Rect(w * 0.55f, y, w - w * 0.55f - 14f, 22f),
-                      done + " / " + _set.levels.Length + " 판 봄", st2);
+                      done + " / " + _set.levels.Length + " 판 확인", st2);
         }
     }
 }

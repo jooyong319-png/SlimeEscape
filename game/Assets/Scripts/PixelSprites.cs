@@ -296,6 +296,29 @@ namespace SlimeEscape
         /// 속이 빈 별 — 못 받은 별. 채운 별과 **같은 외곽**이라 나란히 두면 자리가 딱 맞는다.
         public static Sprite StarRing(int size = 128) => _starRing != null ? _starRing : (_starRing = BakeStar(size, true));
 
+        // 기기별 글꼴 대체에 의존하지 않는 방향 패드와 뒤로 가기 그림.
+        static readonly Texture2D[] Arrows = new Texture2D[4];
+        public static Texture2D NavArrow(int dir)
+        {
+            if (Arrows[dir] != null) return Arrows[dir];
+            const int n = 64;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false)
+            { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            var v = new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right }[dir];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f) - Vector2.one * (n / 2);
+                    float u = Vector2.Dot(p, v), a = Mathf.Abs(p.x * v.y - p.y * v.x);
+                    float t = Mathf.Clamp((a + 21f - u) / 2f, 0f, 18f);
+                    float tip = new Vector2(a - t, u - (21f - t)).magnitude;
+                    float stem = new Vector2(a, u - Mathf.Clamp(u, -21f, 18f)).magnitude;
+                    tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(5f - Mathf.Min(stem, tip))));
+                }
+            tex.Apply(); // InkRing이 알파를 읽는다.
+            return Arrows[dir] = tex;
+        }
+
         static Sprite BakeStar(int size, bool ring)
         {
             var t = new Texture2D(size, size, TextureFormat.RGBA32, false)
@@ -429,7 +452,7 @@ namespace SlimeEscape
             int mq = drips > 0 ? Mathf.Clamp(Mathf.RoundToInt(room * 10f), 1, 40) : 0;
             int fq = Mathf.Clamp(Mathf.RoundToInt(fat * 40f), 1, 40);
             seed &= 15;
-            long key = aq | (long)rq << 8 | (long)mq << 16 | (long)seed << 24 | (long)drips << 28 | (long)fq << 32;
+            long key = (uint)aq | (long)rq << 8 | (long)mq << 16 | (long)seed << 24 | (long)drips << 28 | (long)fq << 32;
             if (_goo.TryGetValue(key, out var hit) && hit != null) return hit;
 
             int bw = Mathf.Max(8, Mathf.RoundToInt(GooH * aq / 8f)), bh = GooH;

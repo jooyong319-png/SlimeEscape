@@ -110,7 +110,15 @@ namespace SlimeEscape
             Goo(r, fill, ink: (on ? 0.85f : 0.40f) * Mathf.Lerp(1f, fade, 0.3f));   // 판 위에 옅게 얹혀도 테두리는 남긴다 (10-10)
             if (on) Sheen(r, Color.white, (hot ? 0.10f : 0.05f) * fade);
 
-            if (!string.IsNullOrEmpty(label))
+            if (label != null && label.Length == 1 && "↑↓←→".IndexOf(label[0]) >= 0)
+            {
+                float side = Mathf.Min(r.width, r.height) * 0.52f;
+                Rect icon = new Rect(r.center.x - side/2, r.center.y - side/2, side, side);
+                var tex = PixelSprites.NavArrow("↑↓←→".IndexOf(label[0]));
+                InkRing(icon, tex, fade);
+                Shape(icon, new Color(0.94f, 0.98f, 1f, Mathf.Lerp(0.4f, 1f, fade)), tex);
+            }
+            else if (!string.IsNullOrEmpty(label))
             {
                 var ls = new GUIStyle(_sMid)
                 {

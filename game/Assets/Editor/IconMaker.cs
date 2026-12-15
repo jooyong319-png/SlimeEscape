@@ -44,7 +44,7 @@ namespace SlimeEscape.EditorTools
                 imp.SaveAndReimport();
             }
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
-            PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { tex });
+            PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { tex }, IconKind.Any);
             AssetDatabase.SaveAssets();
             Debug.Log("[아이콘] 구웠다 — " + IconPath + " · " + WebIcon);
         }

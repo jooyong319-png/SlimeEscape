@@ -662,7 +662,7 @@
     const r = solve(def);
     let st = startState(L);
     const steps = [{ st, sym: '시작' }];
-    const SYM = { '↑': 0, '↓': 1, '←': 2, '→': 3, '↧': 4 };
+    const SYM = Object.fromEntries(DIRS.map(([, , c], i) => [c, i]));
     for (const c of (r.path || '')) {
       st = step(L, st, SYM[c]);
       if (!st) break;

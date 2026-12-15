@@ -27,9 +27,26 @@ namespace SlimeEscape.EditorTools
                 case '↓': d = SnakeEngine.Dir.Down; return true;
                 case '←': d = SnakeEngine.Dir.Left; return true;
                 case '→': d = SnakeEngine.Dir.Right; return true;
+                case '⇄': d = SnakeEngine.Dir.Swap; return true;
                 case '↧': d = SnakeEngine.Dir.Drop; return true;   // 받침대에 몸을 놓는다
             }
             d = SnakeEngine.Dir.Up; return false;
+        }
+
+        static string Replay(SnakeEngine.Level level, string path, int best, bool rescue)
+        {
+            if (string.IsNullOrEmpty(path) || path.Length != best) return "수순 길이 오류";
+            var state = SnakeEngine.StartState(level);
+            if (state.Sc != 0) return "시작 직후 자동 구출";
+            for (int i = 0; i < path.Length; i++)
+            {
+                if (SnakeEngine.IsWin(level, state)) return "클리어 뒤에 입력이 남았다";
+                if (!ToDir(path[i], out var dir)) return $"모르는 입력 {path[i]}";
+                if (!SnakeEngine.Step(level, state, dir, out state)) return $"{i + 1}번째 걸음에서 막힘";
+            }
+            if (!SnakeEngine.IsWin(level, state)) return "홈이 남았다";
+            if (rescue && state.Sc == 0) return "친구를 구하지 못했다";
+            return null;
         }
 
         [MenuItem("SlimeEscape/규칙 적합성 검사")]
@@ -37,63 +54,29 @@ namespace SlimeEscape.EditorTools
         {
             var set = SnakeLevels.Load();
             var log = new StringBuilder();
-            int fail = 0, easy = 0, unmeasured = 0;
-
+            int fail = 0;
             foreach (var d in set.levels)
             {
-                //  🔴 구경용 판은 건너뛴다 — 안 깨지는 게 정상이다
-                if (d.demo) { log.Append($"· {d.id} 구경용 — 건너뜀\n"); continue; }
-                //  🔴 **안 쟴 판을 달리 센다.** 상태가 40만을 넘으면
-                //     측정을 포기하고 lost 가 0 으로 남는다. 그걸 "쉽다"로 읽으면
-                //     **제일 큰 판 다섯이 항상 경고로 뜼다** — 빨간불이 틀리면
-                //     사람은 경고를 안 보게 된다. 초록불이 틀린 것만큼 나쁘다 (09-02).
-                if (d.states <= 0) unmeasured++;
-                else if (d.lost < 1f) easy++;
                 string why = null;
-                SnakeEngine.Level L = null;
-                SnakeEngine.State st = null;
-
-                try { L = SnakeLevels.ToLevel(d, set.gravity); }
-                catch (System.Exception e) { why = "판을 못 읽는다 — " + e.Message; }
-
-                if (why == null)
+                try
                 {
-                    st = SnakeEngine.StartState(L);
-                    if (string.IsNullOrEmpty(d.sol)) why = "정답 수순이 비었다 (node tools/stamp.js --write)";
-                }
-
-                int steps = 0;
-                if (why == null)
-                {
-                    foreach (char c in d.sol)
+                    var level = SnakeLevels.ToLevel(d, set.gravity);
+                    if (d.demo) continue;
+                    if (d.cut < d.bestStar || d.bestStar < d.best || level.Star < 0)
+                        why = "구출 걸음 또는 커트 오류";
+                    why ??= Replay(level, d.sol, d.best, false);
+                    if (why == null)
                     {
-                        if (!ToDir(c, out var dir)) { why = $"수순에 모르는 글자 '{c}'"; break; }
-                        if (!SnakeEngine.Step(L, st, dir, out st)) { why = $"{steps + 1}번째 걸음에서 막힘"; break; }
-                        steps++;
-                        if (SnakeEngine.IsWin(L, st)) break;
+                        var rescue = Replay(level, d.starSol, d.bestStar, true);
+                        if (rescue != null) why = "구출 수순 오류 " + rescue;
                     }
                 }
-                if (why == null)
-                {
-                    if (!SnakeEngine.IsWin(L, st))
-                        why = $"수순을 다 밟았는데 클리어가 아니다 (홈 {SnakeEngine.Filled(L, st)}/{L.Target.Count}, 길이 {st.Length})";
-                    else if (steps != d.best) why = $"걸음 수가 다르다 (C# {steps} vs 표기 {d.best})";
-                }
-
-                if (why != null) { fail++; log.AppendLine($"  X {d.id,-10} {why}"); }
-                else log.AppendLine($"  O {d.id,-10} {d.best,3}걸음 · 이미 진 상태 {d.lost,5:0.0}% · {d.sol}");
+                catch (System.Exception e) { why = e.Message; }
+                if (why == null) continue;
+                fail++;
+                log.AppendLine($"{d.id} {why}");
             }
-
-            Debug.Log($"[적합성] 판 {set.levels.Length}개 · 중력 {(set.gravity ? "켬" : "끔")}\n{log}" +
-                      (easy > 0
-                        ? $"\n🔴 이미 진 상태 1% 미만인 판 {easy}개 — 실수해도 저절로 회복된다"
-                        : "") +
-                      (unmeasured > 0
-                        ? $"\n⚠️ 난이도를 못 재본 판 {unmeasured}개 — 상태가 너무 많아 포기한 큰 판들이다."
-                          + "\n   못 재는 것과 쉬운 것은 다르다 — 이쪽이 오히려 제일 길다."
-                        : "") +
-                      (fail == 0 ? "\n통과 — C# 엔진이 JS 솔버와 같은 답을 낸다"
-                                 : $"\n실패 {fail}개 — 두 엔진이 어긋났다"));
+            Debug.Log($"[적합성] {set.levels.Length}판 일반 및 구출 수순 검사, 실패 {fail}개\n{log}");
             return fail == 0;
         }
 

@@ -27,10 +27,12 @@ namespace SlimeEscape
         ///       조용히 버린다. 자료에는 굴 1~6 이 박혀 있는데 게임만 몰랐다 (09-09).
         ///    없으면 0 이 들어오므로 읽을 땐 ChapterOf() 로 1 로 올린다 (튜토리얼 1-0).
         public int chapter;
+        public int revision;  // rev9과 같은 판이면 생략, 교체한 판은 2
         public int best;      // 최단 걸음 수 — stamp.js가 박는다
         public string sol;    // 정답 수순 ↑↓←→ — stamp.js가 박는다
         /// 🔴 별을 먹고 깨는 최단 걸음. 별 셋의 커트라인은 여기서 나온다.
         public int bestStar;
+        public string starSol; // 친구를 구하는 최단 수순. 적합성 검사에서도 마지막 홈에서 멈춘다.
         /// 🔴 별 셋 커트라인 — 이 걸음 안에 별을 먹고 깨야 한다. 널널하게 잡는다.
         public int cut;
         public float lost;    // "이미 진 상태" 비율(%) — 낮으면 실수해도 회복된다 = 쉽다

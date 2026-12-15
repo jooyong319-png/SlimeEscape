@@ -1,0 +1,160 @@
+#if UNITY_EDITOR
+using System;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace SlimeEscape
+{
+    public partial class SnakeController
+    {
+        // 배치 전용. 저장·로그를 쓰지 않고 실제 컨트롤러로 본편과 도전을 전부 통과한다.
+        bool _campaignTest;
+        const string TestKey = "SlimeEscape.Playtest";
+
+        public static void TestCampaign()
+        {
+            if (!Application.isBatchMode) throw new InvalidOperationException("Batch mode only");
+            EditorSceneManager.OpenScene("Assets/Scenes/Main.unity");
+            SessionState.SetBool(TestKey, true);
+            EditorApplication.isPlaying = true;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void BeginPlaytest()
+        {
+            if (!Application.isBatchMode || !SessionState.GetBool(TestKey, false)) return;
+            SessionState.EraseBool(TestKey);
+            var controller = GameObject.Find("Game")?.GetComponent<SnakeController>();
+            if (!controller) { Debug.LogError("Game controller missing"); EditorApplication.Exit(1); return; }
+            controller._campaignTest = true;
+            controller._mute = true;
+            controller._title = false;
+            controller.ReadRecords("", false);
+            controller.Load(0);
+            EditorApplication.update += controller.CheckNextLevel;
+        }
+
+        void CheckNextLevel()
+        {
+            try
+            {
+                void Check(bool ok, string message)
+                {
+                    if (!ok) throw new InvalidOperationException($"{Def.id} at step {_steps}: {message}");
+                }
+                Check(Unlocked(_index), "locked");
+                if (_index == 0)
+                {
+                    Check(Def.tutorial && Unlocked(_storyCount) && !Unlocked(4), "initial unlocks");
+                    ReadRecords("1-0:15,1-1:13,1-2:15,1-3:18,1-4:19,1-5:21,1-6:31,1-7:26,1-8:43", true);
+                    Check(NextUncleared() == 9 && Unlocked(12) && !Unlocked(13), "old unlocks");
+                    ReadRecords(WriteRecords(), false);
+                    Check(NextUncleared() == 9 && Stars(_set.levels[0]) == 3 && !Cleared("1-7") && !Cleared("1-8"), "old stars");
+                    ReadRecords("", false);
+                    Check(!HasSave && NextUncleared() == 0, "empty progress");
+                    ToggleChallenge();
+                    Check(MenuTarget() == _storyCount, "first challenge");
+                    MenuPage(1);
+                    Check(MenuTarget() == _storyCount + MenuPer, "second challenge page");
+                    MenuPage(-1);
+                    Check(MenuTarget() == _storyCount, "first challenge page");
+                    ToggleChallenge();
+                    Step(SnakeEngine.Dir.Right);
+                    Undo();
+                    Check(_steps == 0 && _st.Head == _L.Start, "undo");
+                    Restart();
+                }
+                // 같은 몸·먹이에서 상자 위치나 금 간 바닥만 바뀌어도 별도 상태여야 한다.
+                if (_st.Bx.Count > 0 || Array.Exists(Def.grid, row => row.Contains("X")))
+                {
+                    var copy = SnakeEngine.StartState(_L);
+                    if (copy.Bx.Count > 0)
+                    {
+                        copy.Bx[0]++;
+                        Check(LostSet.Key(copy) != LostSet.Key(_st), "box position ignored");
+                        copy.Bx[0]--;
+                    }
+                    copy.Cm ^= 1;
+                    Check(LostSet.Key(copy) != LostSet.Key(_st), "broken floor ignored");
+                }
+                if (Def.states <= 5000)
+                {
+                    var hints = LostSet.Build(_L);
+                    var from = _st;
+                    Check(hints.Ready && hints.ToGo(from) == Def.best, "hint distance");
+                    for (int i = 0; i < Def.best; i++)
+                    {
+                        Check(hints.Nudge(_L, from, out var dir), "no hint");
+                        Check(SnakeEngine.Step(_L, from, dir, out from), "invalid hint");
+                    }
+                    Check(SnakeEngine.IsWin(_L, from), "incomplete hints");
+                }
+                if (_L.Swaps.Count > 0)
+                {
+                    var start = _st;
+                    SwapKeyPressed();
+                    Check(ExplainPad && _st == start && _steps == 0 && _undo.Count == 0, "pad key changed play");
+                }
+                Check(_boxViews.Count == _st.Bx.Count && _ports.Count == _L.Portal.Count, "object views");
+                foreach (var port in _ports)
+                    Check(!port.vortex.enabled && !port.ripple.enabled, "unlit portal");
+                int previous = _index;
+                foreach (char c in Def.starSol)
+                {
+                    int before = _steps;
+                    int dm = _st.Dm;
+                    Step((SnakeEngine.Dir)"↑↓←→↧⇄".IndexOf(c));
+                    foreach (var port in _ports)
+                        Check(port.vortex.enabled == ((_st.Dm & (1 << port.door)) != 0), "portal power");
+                    // 1-38은 포탈에서 나온 즉시 낙하한다. 도착한 바닥이 아닌 두 고리에 파동이 나야 한다.
+                    if (Def.id == "1-38" && _steps == 8)
+                        Check(_warpAt == Time.time && _L.Portal.TryGetValue(_warpIn, out var hop)
+                              && hop.To == _warpOut && _warpOut != _st.Head
+                              && _ports.TrueForAll(p => p.ripple.enabled), "portal landing cue");
+                    if (_st.Swapped)
+                        Check(_swapFxAt == Time.time && _swapFrom == CellPos(_st.Ob[0])
+                            && _swapTo == CellPos(_st.Head), "swap cue");
+                    if (((_st.Dm ^ dm) & SnakeEngine.SW) != 0)
+                        Check(_swFlipAt == Time.time, "switch cue");
+                    for (int i = 0; i < _L.Doors.Count; i++)
+                        if ((_st.Dm & (1 << i)) != 0)
+                            Check(HomeCoverage(i) == _L.Doors[i].Cells.Count, "completed home indicator");
+                    Animate(1.5f);
+                    Check(_steps == before + 1 && _landed, "input or landing");
+                }
+                Check(_won && _st.Sc != 0 && _steps == Def.bestStar, "win");
+                ClearAndAdvance();
+                Check(_result && _resultStars == 3 && Stars(Def) == 3, "result");
+                AdvanceNow();
+                if (previous == _storyCount - 1)
+                {
+                    Check(_allDone && !_result, "no ending");
+                    _wonAt = Time.time - 10f;
+                    Update();
+                    Check(_allDone && !_result, "ending re-opened result");
+                    LeaveEnding(false);
+                    Check(_menu && !_allDone, "no way back");
+                    _menu = false;
+                    Load(_storyCount);
+                }
+                else if (previous == _set.levels.Length - 1)
+                {
+                    Check(_menu && !_allDone && _menuCh != Challenge, "challenge overflow");
+                    Check(NextUncleared() == _storyCount - 1 && _recs.Count == _set.levels.Length, "progress");
+                    Debug.Log($"[CampaignTest] PASS {_recs.Count} levels, {_storyCount} story, {_recs.Count - _storyCount} challenge");
+                    EditorApplication.update -= CheckNextLevel;
+                    EditorApplication.Exit(0);
+                }
+                else Check(_index == previous + 1 && !_result && !_won, "next");
+            }
+            catch (Exception e)
+            {
+                EditorApplication.update -= CheckNextLevel;
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
+        }
+    }
+}
+#endif

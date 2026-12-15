@@ -38,6 +38,7 @@ namespace SlimeEscape
                     _cam.rect = new Rect(0f, 0f, 1f, 1f);
                 //  (10-21 루프 60) 키보드만으로도 — 타이틀 엔터 = 이어하기(없으면 새로 하기) · 설정 Esc = 돌아가기
                 bool enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+                if (_title && _askWipe && Input.GetKeyDown(KeyCode.Escape)) { _askWipe = false; return; }
                 if (_title && !_askWipe && _startAt < 0f && enter) { StartShowBegin(HasSave ? 1 : 0); return; }
                 if (_settings && Input.GetKeyDown(KeyCode.Escape))
                 {
@@ -59,9 +60,10 @@ namespace SlimeEscape
                 AimCamera(false);
                 return;
             }
+            if (!_menu) FitBoard(false);
             //  (10-21 루프 66) 「이미 진 자리」 계산은 프레임마다 조금씩 — 한 번에 하면 몇 초 멈췄다 (LostSet.Work)
-            //  (10-22 루프 80) 두 번째 힌트를 연 순간부터 미리 시작한다 — 전엔 세 번째가 필요해진 순간에야 시작해 그만큼 기다렸다
-            if (!_lostTried && _hint >= 2 && !_won && !_replay) Lost();
+            // 앞 단계가 없어 바로 한 걸음을 요청할 수 있는 판도 준비가 끝나야 전구를 켠다.
+            if (!_lostTried && Stuck && !_menu && !_intro && NextHint() == 3) Lost();
             if (_lostSet != null && !_lostSet.Done && !_won) _lostSet.Work(6f);   // (루프 83) 깼으면 그만 — 결과 화면에서 쓸데없이 돌았다
             // 🔴 이미 진 상태에서 보낸 시간을 잰다. 화면엔 아무 표시도 안 한다.
             if (_run != null && !_won && _lostSet != null && _lostSet.Ready && _lostSet.IsLost(_st))
@@ -76,12 +78,22 @@ namespace SlimeEscape
                 //    그래서 **키보드만** 여기서 닫는다. 마우스/터치는 OnGUI가 처리한다.
                 bool mouse = Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)
                           || Input.GetMouseButtonDown(2) || Input.touchCount > 0;
-                if (Input.anyKeyDown && !mouse) CloseIntro();
+                if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) GuidePage(-1);
+                else if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) GuidePage(1);
+                else if (Input.anyKeyDown && !mouse) CloseIntro();
                 //  🔴 판은 **계속 숨쉰다** — 타이틀·설정처럼. 입력만 막는다 (09-13).
                 //     여기서 그냥 return 했더니, 처음 켤 때(_intro 가 true 로 시작) 판을 연 직후 한 번도
                 //     Animate 가 안 돌아 몸 이음매 같은 스프라이트가 **원점(판 왼쪽 위 칸)** 에 남았다 —
                 //     안내 화면 덮개 너머로 옅은 밝은 네모가 비친 게 그것이다.
                 Animate(Time.deltaTime);
+                return;
+            }
+
+            // 엔딩은 마지막 판의 승리 상태를 품고 있다. 결과를 또 열거나 아래 판을 조작하지 않는다.
+            if (_allDone)
+            {
+                if (_endTable && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Return)
+                                  || Input.GetKeyDown(KeyCode.KeypadEnter))) LeaveEnding(false);
                 return;
             }
 
@@ -101,7 +113,12 @@ namespace SlimeEscape
                 bool mouse = Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)
                           || Input.GetMouseButtonDown(2) || Input.touchCount > 0;
                 if (el > StarLead + 3 * StarBeat && Input.anyKeyDown && !mouse)
-                { AdvanceNow(); return; }
+                {
+                    if (Input.GetKeyDown(KeyCode.Escape)) ResultMenu();
+                    else if (Input.GetKeyDown(KeyCode.R)) RetryResult();
+                    else AdvanceNow();
+                    return;
+                }
                 Animate(Time.deltaTime);
                 return;
             }
@@ -119,7 +136,12 @@ namespace SlimeEscape
                 if (Input.GetKeyDown(KeyCode.Escape)) { _menu = false; _title = true; return; }
                 //  (10-21 루프 60) 엔터 = 다음에 할 판(슬라임이 서 있는 선반)으로
                 if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
-                { _menu = false; _allDone = false; Load(NextUncleared()); return; }
+                {
+                    int pick = MenuTarget();
+                    if (pick >= 0) { _menu = false; Load(pick); }
+                    return;
+                }
+                if (Input.GetKeyDown(KeyCode.C)) { ToggleChallenge(); return; }
                 if (_dev && Input.GetKeyDown(KeyCode.N)) { _menu = false; _allDone = false; Load(_index + 1); return; }
                 if (_dev && Input.GetKeyDown(KeyCode.P)) { _menu = false; _allDone = false; Load(_index - 1); return; }
                 //  굴 넘기기 — 판 고르기는 굴 하나씩 보여준다 (09-12)
@@ -145,7 +167,7 @@ namespace SlimeEscape
             }
 
             // 🔴 H — 한 걸음 밀기. 오래 막혔을 때만 열린다.
-            if (Input.GetKeyDown(KeyCode.H) && Stuck) { OpenHint(); return; }
+            if (Input.GetKeyDown(KeyCode.H) && HintAvailable) { OpenHint(); return; }
 
             // Esc 로 목록으로 — 언제든 나갈 데가 있어야 갇힌 느낌이 안 든다
             if (Input.GetKeyDown(KeyCode.Escape)) { _menu = true; return; }
@@ -167,8 +189,7 @@ namespace SlimeEscape
             // 검증용 — 테스터를 바꿀 때 진행을 지운다
             if (_dev && Input.GetKeyDown(KeyCode.F2))
             {
-                PlayerPrefs.DeleteKey(ProgressKey); PlayerPrefs.Save();
-                _recs.Clear(); SaveProgress(); Load(0); return;
+                ReadRecords("", false); SaveProgress(); Load(0); return;
             }
             if (_dev && Input.GetKeyDown(KeyCode.G))
             {
@@ -189,7 +210,6 @@ namespace SlimeEscape
 
             if (Input.GetKeyDown(KeyCode.R))
             {
-                if (_allDone) { _allDone = false; _trail.Clear(); Load(0); return; }
                 if (_run != null) _run.restart++;
                 Restart(); return;
             }
@@ -217,8 +237,11 @@ namespace SlimeEscape
             { Step(SnakeEngine.Dir.Drop); return; }
 
             // 🔴 슬라임 둘 — 조종 바꾸기: Tab · Q (키보드 교체 판에서만. 교체 칸 판은 칸을 밟아야 바뀐다)
-            if (_L.SwapKey && (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.Q)))
-            { Step(SnakeEngine.Dir.Swap); return; }
+            if (_L.Twin && (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.Q)))
+            {
+                SwapKeyPressed();
+                return;
+            }
 
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)) Step(SnakeEngine.Dir.Up);
             else if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) Step(SnakeEngine.Dir.Down);
@@ -226,6 +249,12 @@ namespace SlimeEscape
             else if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) Step(SnakeEngine.Dir.Right);
 
             Animate(Time.deltaTime);
+        }
+
+        void SwapKeyPressed()
+        {
+            if (_L.SwapKey) Step(SnakeEngine.Dir.Swap);
+            else if (_L.Swaps.Count > 0) { _padExplainAt = Time.time; Play(Sfx.Tap); }
         }
 
         void Step(SnakeEngine.Dir dir)
@@ -249,6 +278,7 @@ namespace SlimeEscape
                 return;
             }
             if (_run != null) _run.moves++;
+            _nudgeShow = -9f;
             _steps++;
             var dd = SnakeEngine.Delta[(int)dir];
             if (dd.dx != 0 || dd.dy != 0) _lookDir = new Vector2(dd.dx, -dd.dy);
@@ -275,6 +305,7 @@ namespace SlimeEscape
                 if (_run != null) { _run.cleared = true; _run.seconds = Time.time - _runStart; }
             }
 
+            _freeHeadAt = opened >= 0 && !_won ? Time.time : -9f;
             if (_st.Length > before)
             {
                 _pop = K.growPop;
@@ -284,12 +315,15 @@ namespace SlimeEscape
             //  🔴 소리 (09-13) — 홈이 다 찼으면 빨려드는 소리 하나만. 셋이 겹치면 뭐가 났는지 모른다.
             //     먹을 때는 몸이 길수록 조금씩 높아진다 — 차오르는 게 귀로도 들린다.
             if (opened >= 0) Play(Sfx.Door);
+            else if (_st.Swapped) Play(Sfx.Seat, 0.7f, 1.12f);
             else if (_st.Length > before) Play(Sfx.Eat, 1f, 1f + 0.025f * Mathf.Min(12, _st.Length - 2));
             else Play(Sfx.Step, 1f, UnityEngine.Random.Range(0.94f, 1.06f));
             //  기믹 소리는 위의 소리에 **얹는다** (09-16). 앞 상태는 방금 쌓은 되돌리기 맨 위다.
             if (_undo.Count > 0)
             {
                 var prev = _undo.Peek();
+                if (((prev.Dm ^ _st.Dm) & SnakeEngine.SW) != 0)
+                    Play(Sfx.Tap, 0.95f, (_st.Dm & SnakeEngine.SW) != 0 ? 1.25f : 0.80f);
                 bool pushed = prev.Bx.Count != _st.Bx.Count;
                 for (int i = 0; !pushed && i < _st.Bx.Count; i++) pushed = prev.Bx[i] != _st.Bx[i];
                 if (pushed) Play(Sfx.Push, 1f, UnityEngine.Random.Range(0.95f, 1.05f));
@@ -301,24 +335,16 @@ namespace SlimeEscape
             //    머리가 걸음만 했을 때의 줄보다 얼마나 아래에 있는지가 곧 낙하 칸수다.
             int steppedRow = fromHead / _L.W + SnakeEngine.Delta[(int)dir].dy;
             _fall = Mathf.Max(0, _st.Head / _L.W - steppedRow);
-            // 🔴 **포탈을 지났으면 낙하 칸수를 못 센다** (09-05 사장님: "몸이 휘이익").
-            //    위 셈은 "머리가 걸음만 했을 때의 줄보다 얼마나 아래인가" 인데,
-            //    포탈은 머리를 판 반대편으로 보내버려서 7 같은 엉뚱한 값이 나온다.
-            //    그러면 _mid[i] = 몸[i] - 7*가로 가 **음수 칸**이 되어 화면 밖으로 날아간다.
-            //    건너뛴 걸음은 낙하 연출을 안 쓴다 — 어차피 뚝 건너가는 걸음이다.
+            // 포탈은 이동의 마지막 칸에서 발동한다. 출구에서 곧장 떨어져도 양쪽에 파동이 남는다.
+            if (_L.Portal.Count > 0 && (dd.dx != 0 || dd.dy != 0))
             {
-                var dl = SnakeEngine.Delta[(int)dir];
-                int stepCell = fromHead + dl.dy * _L.W + dl.dx;
-                if (_L.Portal.Count > 0 && stepCell >= 0 && stepCell < _L.W * _L.H
-                    && _L.Portal.TryGetValue(stepCell, out var hop2)
-                    && (hadDm & (1 << hop2.Door)) != 0)
-                    //  🔴 **나온 자리에서부터 센다** (09-05 사장님: "떨어지는 느낌 없이 바로 내려와짐").
-                    //     처음엔 0 으로 껐는데, 그러면 허공으로 나와 진짜 떨어질 때도
-                    //     연출이 없어서 **뚝 내려앉는다.** 나온 칸은 알고 있으니 거기서부터 세면 된다.
+                int entry = fromHead + (dd.dy * _L.W + dd.dx) * _st.Slid;
+                if (_L.Portal.TryGetValue(entry, out var hop) && (hadDm & (1 << hop.Door)) != 0)
                 {
-                    _fall = Mathf.Max(0, _st.Head / _L.W - hop2.To / _L.W);
-                    //  🔴 포탈 소리는 **여기서** 낸다 (09-16). 머리가 포탈 칸에 멈췄는지로 보면
-                    //     나와서 떨어진 걸음(대부분이다)을 놓친다 — 41판 정답 재생에서 한 번도 안 울렸다.
+                    _warpIn = entry;
+                    _warpOut = hop.To;
+                    _warpAt = Time.time;
+                    _fall = Mathf.Max(0, _st.Head / _L.W - hop.To / _L.W);
                     Play(Sfx.Warp);
                 }
             }
@@ -341,18 +367,14 @@ namespace SlimeEscape
             //     또 누르면 상자가 튄다 (슬라임과 같은 이유다)
             _boxFrom.Clear();
             _boxFrom.AddRange(_boxDrawn);
-            //  🔴 포탈을 지났나 — 머리가 이웃 칸이 아닌 데로 갔으면 지난 것이다
-            if (_L.Portal.Count > 0 && _undo.Count > 0)
-            {
-                int was = _undo.Peek().Head, now = _st.Head;
-                int dx1 = Mathf.Abs(_L.X(was) - _L.X(now)), dy1 = Mathf.Abs(_L.Y(was) - _L.Y(now));
-                if (dx1 + dy1 > 1 && _L.Portal.ContainsKey(now)) { _warpIn = was; _warpOut = now; _warpT = 0f; }
-            }
             _stepT = 0f;
             //  🔴 슬라임 둘 — 조종이 넘어갔으면 **딱 붙인다.** 그리는 몸이 딴 슬라임으로 바뀌었으니
             //     옛 자리에서 미끄러뜨리면 한 슬라임이 판을 가로질러 날아간다.
-            //     (나중에 "넘어가는" 연출을 따로 만든다 — 지금은 기능 시험용)
-            if (_st.Swapped) SnapToState();
+            if (_st.Swapped)
+            {
+                SnapToState();
+                BeginSwapFx();
+            }
             SyncViews();
         }
 
@@ -372,7 +394,15 @@ namespace SlimeEscape
         {
             if (_undo.Count == 0) return;
             if (_run != null) _run.undo++;
+            _nudgeShow = -9f;
             _steps = Mathf.Max(0, _steps - 1);   // 되돌리면 걸음도 되돌린다
+            bool changedTwin = _st.Swapped;
+            _freeHeadAt = _swapFxAt = -9f;
+            if (((_st.Dm ^ _undo.Peek().Dm) & _L.AllDoors) != 0)
+            {
+                ClearSuck();
+                ClearLinkSparks();
+            }
             _st = _undo.Pop();
             _won = false;
             while (_segPos.Count > _st.Length) _segPos.RemoveAt(_segPos.Count - 1);
@@ -381,7 +411,7 @@ namespace SlimeEscape
             //     지금 그려진 자리에서 출발한다. 칸은 이미 되돌려져 있으니 입력은 안 막는다
             //  상자도 딱 붙인다 — 되돌리기는 연출 없이 즉시다
             _boxDrawn.Clear(); _boxFrom.Clear(); _boxSq.Clear();
-            _warpIn = _warpOut = -1; _warpT = 9f;   //  건너뛰기 표시도 지운다
+            _warpIn = _warpOut = -1; _warpAt = -9f;   //  건너뛰기 표시도 지운다
             _from.Clear(); _from.AddRange(_segPos);
             _mid.Clear();
             for (int i = 0; i < _st.Length; i++) _mid.Add(CellPos(_st.Body[i]));
@@ -390,6 +420,7 @@ namespace SlimeEscape
             _pop = 0f;
             _fall = 0; _slid = 1; _land = 0f; _landed = true;
             _twinSnap = true;
+            if (changedTwin) SnapToState();
             Play(Sfx.Undo);
             SyncViews();
         }

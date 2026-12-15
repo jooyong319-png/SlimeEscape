@@ -23,7 +23,17 @@ namespace SlimeEscape
         //  🔴 (10-10) **조종이 넘어가는 순간** — 전에는 딱 바뀌기만 해서 어느 쪽으로 넘어갔는지 놓쳤다.
         //     ① 넘겨준 슬라임에서 넘겨받는 슬라임으로 작은 불빛이 날아가고 ② 넘겨받은 쪽에 빛 고리가 퍼지고
         //     ③ 쉬게 된 쪽은 살짝 움츠러들었다 돌아온다. 전부 0.5초 안에 끝난다 — 다음 걸음을 막지 않는다.
-        int _lastHead = -1, _lastRest = -1;
+        float _padExplainAt = -9f;
+        bool ExplainPad => _L.Swaps.Count > 0 && Time.time - _padExplainAt < 2.6f;
+        // 교체 칸을 밟으면 기존 머리도 한 칸 이동한다. 두 머리의 옛 좌표로 교체를 추측할 수 없다.
+        void BeginSwapFx()
+        {
+            _swapFxAt = Time.time;
+            _padExplainAt = -9f;
+            _swapFrom = CellPos(_st.Ob[0]);
+            _swapTo = CellPos(_st.Head);
+        }
+
         float _swapFxAt = -9f;
         Vector2 _swapFrom, _swapTo;
         SpriteRenderer _swapRing, _swapSpark;
@@ -62,14 +72,19 @@ namespace SlimeEscape
             if (_swapViews.Count == 0) return;
             //  1.2초마다 밝은 쪽이 넘어간다 — 부드럽게
             float t = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI / 1.2f);
+            // 판을 처음 보거나 교체 키를 누르면 해당 칸의 두 마름모를 함께 강조한다.
+            float age = ExplainPad ? Time.time - _padExplainAt : Time.time - _bornAt;
+            float cue = age < 2.6f ? Mathf.Pow(Mathf.Sin(age * Mathf.PI / 1.3f), 2f) : 0f;
             foreach (var (pad, a, b, cell) in _swapViews)
             {
                 if (pad == null) continue;
                 bool on = _st != null && _st.Head == cell;
-                var pc = SwapPad; pc.a = on ? 0.75f : 0.45f;
+                var pc = Color.Lerp(SwapPad, Color.white, 0.27f * cue);
+                pc.a = Mathf.Lerp(on ? 0.75f : 0.52f, 0.95f, cue);
                 pad.color = pc;
-                a.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.30f, 0.90f, t));
-                b.color = new Color(1f, 1f, 1f, Mathf.Lerp(0.90f, 0.30f, t));
+                a.transform.localScale = b.transform.localScale = new Vector3(0.20f, 0.28f, 1f) * (1f + 0.28f * cue);
+                a.color = new Color(1f, 1f, 1f, Mathf.Lerp(Mathf.Lerp(0.40f, 0.96f, t), 1f, cue));
+                b.color = new Color(1f, 1f, 1f, Mathf.Lerp(Mathf.Lerp(0.96f, 0.40f, t), 1f, cue));
             }
         }
 
@@ -89,6 +104,7 @@ namespace SlimeEscape
             if (_swapRing == null) return;
             _swapRing.enabled = _swapSpark.enabled = on;
             if (!on) return;
+            if (_segPos.Count != 0) _swapTo = _segPos[0];
             //  ① 불빛 — 앞 절반 동안 날아간다 (끝에서 살짝 느려진다)
             float f = Mathf.Clamp01(t / 0.5f); f = 1f - (1f - f) * (1f - f);
             _swapSpark.enabled = t < 0.5f;
@@ -108,18 +124,6 @@ namespace SlimeEscape
         {
             TickSwapViews();
             var ob = (_L != null && _L.Twin && _st != null) ? _st.Ob : null;
-            //  교체를 알아챈다 — 머리가 방금 전 쉬던 자리에, 쉬는 머리가 방금 전 머리 자리에 있으면 넘어간 것이다
-            if (ob != null && ob.Count > 0)
-            {
-                int rest = ob[0];
-                if (_lastHead >= 0 && _lastHead != _lastRest && _st.Head == _lastRest && rest == _lastHead)
-                {
-                    _swapFxAt = Time.time;
-                    _swapFrom = CellPos(rest); _swapTo = CellPos(_st.Head);
-                }
-                _lastHead = _st.Head; _lastRest = rest;
-            }
-            else { _lastHead = _lastRest = -1; }
             TickSwapFx();
             //  판을 새로 지으면 _root 와 함께 스프라이트가 사라진다 — 그때 다시 만든다
             for (int i = _twinSegs.Count - 1; i >= 0; i--)

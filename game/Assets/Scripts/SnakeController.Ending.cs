@@ -6,7 +6,7 @@ namespace SlimeEscape
     //  🔴 SnakeController 의 한 조각 (partial). **엔딩 「굴 밖으로」** (2026-10-18 사장님 시안 A).
     //     굴 끝에서 밖의 빛이 쏟아지고, 슬라임이 앞장서서 구한 친구들과 줄지어 빛 속으로 걸어 나간다.
     //     축하 글자는 띄우지 않는다 — 그림으로 끝낸다 (문구 규칙). 위에 작게 구한 친구 수 · 별 수만.
-    //     아무 키나 누르면 친구 시험용 **기록 표**(옛 엔딩)로 넘어간다 — 시험이 끝나면 빼면 된다.
+    //     결과는 세션 로그 대신 저장한 판별 기록으로 집계한다.
     public partial class SnakeController
     {
         float _endAt = -1f;        // 엔딩이 처음 그려진 시각
@@ -110,7 +110,54 @@ namespace SlimeEscape
             return _endFloor[Mathf.Clamp((int)x, 0, _endFloor.Length - 1)];
         }
 
-        /// 엔딩 장면. 반환 false = 이번 프레임에 기록 표로 넘어감
+        void LeaveEnding(bool title)
+        {
+            _allDone = _endTable = false;
+            _title = title; _menu = !title;
+            _menuCh = ChapterOf(_set.levels[NextUncleared()]);
+            _menuPage = -1;
+        }
+
+        void EndingSummary(float w, float h)
+        {
+            GUI.DrawTexture(new Rect(0, 0, w, h), EndingTex((int)w, (int)h));
+            Tex(new Rect(0, 0, w, h), new Color(0.03f, 0.05f, 0.08f, 0.80f));
+            float u = Mathf.Clamp(Mathf.Min(h / 600f, w / 500f), 0.62f, 1.8f);
+            float width = Mathf.Min(444f * u, w - 30f);
+            float left = (w - width) * 0.5f, cy = h * 0.5f;
+            var card = new Rect(left, cy - 142f*u, width, 248f*u);
+            InkBehind(card, PixelSprites.Soft().texture, 1f);
+            Shape(card, new Color(0.08f, 0.11f, 0.14f, 0.96f), PixelSprites.Soft().texture);
+            var head = new GUIStyle(_sBig) { fontSize = Px(39f*u), alignment = TextAnchor.MiddleCenter };
+            if (MenuFontHas("굴 밖으로")) head.font = _menuFont;
+            InkText(new Rect(0, cy - 226f*u, w, 68f*u), "굴 밖으로", head, Color.white, 1f);
+            var label = new GUIStyle(_sMid) { fontSize = Px(21f*u), alignment = TextAnchor.MiddleLeft };
+            var value = new GUIStyle(label) { alignment = TextAnchor.MiddleRight };
+            int done = 0, friends = 0, stars = 0, extra = 0;
+            for (int i = 0; i < _set.levels.Length; i++)
+            {
+                int s = Stars(_set.levels[i]);
+                if (i >= _storyCount) { if (s > 0) extra++; continue; }
+                if (s > 0) done++;
+                if (s >= 2) friends++;
+                stars += s;
+            }
+            void Line(int row, string text, int count, int total, Color color)
+            {
+                var r = new Rect(left + 38f*u, card.y + (18f + row*54f)*u, width - 76f*u, 44f*u);
+                GUI.Label(r, text, label);
+                InkText(r, count + " / " + total, value, color, 1f);
+            }
+            Line(0, "본편", done, _storyCount, Color.white);
+            Line(1, "구한 친구", friends, _storyCount, HeadCol);
+            Line(2, "모은 별", stars, 3 * _storyCount, StarLit);
+            Line(3, "도전", extra, _set.levels.Length - _storyCount, Color.white);
+            float bw = width * 0.47f;
+            if (Btn(new Rect(left, cy + 146f*u, bw, 58f*u), "처음 화면")) LeaveEnding(true);
+            if (Btn(new Rect(left + width - bw, cy + 146f*u, bw, 58f*u), "판 고르기")) LeaveEnding(false);
+        }
+
+        /// 엔딩 장면
         void EndingScene(float w, float h)
         {
             if (_endAt < 0f) _endAt = Time.unscaledTime;
@@ -119,7 +166,7 @@ namespace SlimeEscape
 
             //  누르면 기록 표 (걸어 나가는 걸 조금은 보게 1.5초 뒤부터)
             var ev = Event.current;
-            if (t > 1.5f && ev != null && (ev.type == EventType.MouseDown || ev.type == EventType.KeyDown) && ev.keyCode != KeyCode.R)
+            if (t > 1.5f && ev != null && (ev.type == EventType.MouseDown || ev.type == EventType.KeyDown) )
             { _endTable = true; ev.Use(); return; }
             if (ev != null && ev.type != EventType.Repaint) return;
 
@@ -194,8 +241,8 @@ namespace SlimeEscape
 
             //  위 가운데 — 구한 친구 수 · 별 수 (축하 글자 없이 숫자만)
             {
-                int stars = 0, total = 0;
-                foreach (var lv in _set.levels) { stars += Stars(lv); total += 3; }
+                int stars = 0;
+                foreach (var lv in _set.levels) stars += Stars(lv);
                 var st = new GUIStyle(_sMid) { alignment = TextAnchor.MiddleLeft, fontSize = Px(Mathf.Clamp(h * 0.034f, 14f, 26f)) };
                 if (_menuFont != null) st.font = _menuFont;
                 string fs = n.ToString(), ss = "★ " + stars;
@@ -209,6 +256,7 @@ namespace SlimeEscape
                 InkText(new Rect(pr.x + pad + ic + 6f, pr.y, fw + 4f, phh), fs, st, new Color(0.90f, 0.93f, 0.91f, 1f), 1f);
                 StarText(new Rect(pr.x + pad + ic + 6f + fw + pad * 1.4f, pr.y, sw, phh), ss, st, new Color(0.90f, 0.93f, 0.91f, 1f), true, true);
             }
+            if (t >= EndWalk + 1.5f) { _endTable = true; return; }
             //  아래 — 작게 다음 할 일 (2.5초 뒤)
             if (t > 2.5f)
             {

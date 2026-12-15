@@ -30,12 +30,91 @@ namespace SlimeEscape
             return true;
         }
 
+        void BuildPortal(int cell, int door)
+        {
+            SpriteRenderer Part(string name, int order, Sprite sprite)
+            {
+                var sr = NewSprite(name, order);
+                sr.sprite = sprite;
+                sr.transform.position = CellPos(cell);
+                return sr;
+            }
+
+            var port = new Port {
+                cell = cell, door = door,
+                glow = Part("PortalGlow", -3, PixelSprites.Halo()),
+                ring = Part("Portal", -2, RelicSprites.Bezel()),
+                vortex = Part("PortalVortex", -1, RelicSprites.Vortex()),
+                ripple = Part("PortalRipple", 0, RelicSprites.Ripple()),
+                dots = new SpriteRenderer[4]
+            };
+            port.ring.transform.localScale = Vector3.one * .90f;
+            port.vortex.transform.localScale = Vector3.one * .62f;
+            for (int i = 0; i < port.dots.Length; i++)
+                port.dots[i] = Part("PortalDot", 0, PixelSprites.Disc());
+            _ports.Add(port);
+        }
+
+        void TickPortals()
+        {
+            foreach (var p in _ports)
+            {
+                bool active = (_st.Dm & (1 << p.door)) != 0;
+                p.ring.color = active ? Color.white : PortOff;
+                p.glow.enabled = p.vortex.enabled = active;
+                p.ripple.enabled = false;
+                if (!active)
+                {
+                    foreach (var dot in p.dots) dot.enabled = false;
+                    continue;
+                }
+
+                // 짝끼리 같은 속도로 감긴다. 테두리와 소용돌이를 분리해 돌은 움직이지 않는다.
+                float t = Time.time + p.door * .37f;
+                p.vortex.transform.rotation = Quaternion.Euler(0, 0, 155f * t);
+                float pulse = Mathf.Sin(3f * t);
+                var light = PortGlow;
+                light.a = .42f + .10f * pulse;
+                float diameter = 1.68f + .12f * pulse;
+                float u = Mathf.Clamp01((Time.time - _warpAt) / .48f);
+                bool exits = p.cell == _warpOut;
+                if (u < 1f && (p.cell == _warpIn || exits))
+                {
+                    // 입구는 오므라들고 출구는 넓어진다. 마디가 보이도록 속은 투명하게 둔다.
+                    p.ripple.enabled = true;
+                    float wave = 1f - (1f - u) * (1f - u);
+                    p.ripple.transform.localScale = Vector3.one * (exits ? .76f + 1.06f * wave : 1.42f - .97f * wave);
+                    var c = PortOn;
+                    c.a = 1f - u;
+                    p.ripple.color = c;
+                    diameter += .65f * (1f - u);
+                    light.a += .45f * (1f - u);
+                }
+                p.glow.color = light;
+                p.glow.transform.localScale = Vector3.one * diameter;
+                Vector2 at = CellPos(p.cell);
+                for (int k = 0; k < p.dots.Length; k++)
+                {
+                    var dot = p.dots[k];
+                    dot.enabled = true;
+                    float f = Mathf.Repeat(t * .80f + k / (float)p.dots.Length, 1f);
+                    float radius = .63f - .48f * f * f;
+                    float angle = t * 2.5f + k * 2.4f - f * f * 3f;
+                    dot.transform.position = at + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                    dot.transform.localScale = Vector3.one * (.105f - .053f * f);
+                    var c = PortOn;
+                    c.a = Mathf.Min(1, Mathf.Min(f, 1f - f) * 7f);
+                    dot.color = c;
+                }
+            }
+        }
+
         void BuildBoard()
         {
             if (_root != null) Destroy(_root.gameObject);
             _root = new GameObject("Board").transform;
             _segs.Clear(); _foodViews.Clear(); _foodExtra.Clear(); _links.Clear();
-            _zoneDots.Clear(); _boxViews.Clear(); _boxTops.Clear(); _boxInner.Clear(); _ports.Clear();
+            _zoneDots.Clear(); _boxViews.Clear(); _ports.Clear();
             ResetEatFx();
             _iceShines.Clear(); _cracks.Clear();
 
@@ -132,37 +211,8 @@ namespace SlimeEscape
                         }
                     }
 
-                    //  🔴 포탈 — 가운데를 바닥색으로 뚫어 **고리**로 만든다.
-                    //     채운 원으로 두면 '조각'이나 '별'로 잘못 읽힌다.
                     if (!wall && _L.Portal.TryGetValue(c, out var hop))
-                    {
-                        var pr = new Port { cell = c, door = hop.Door };
-                        //  빛무리 — 칸 밖으로 번져 나간다. "여기 뭔가 있다"는 건 이게 말한다
-                        pr.glow = NewSprite("PortalGlow", -3);
-                        //  🔴 Soft() 는 둥근 **네모**라 빛무리로 쓰면 네모가 보인다
-                        //     (09-05 사장님 화면). 가장자리로 갈수록 옅어지는 동그라미를 쓴다.
-                        pr.glow.sprite = PixelSprites.Halo();
-                        pr.glow.transform.position = (Vector3)CellPos(c) + new Vector3(0, 0, -0.009f);
-                        //  테
-                        pr.ring = NewSprite("Portal", -3);
-                        pr.ring.sprite = PixelSprites.Disc();
-                        pr.ring.transform.position = (Vector3)CellPos(c) + new Vector3(0, 0, -0.011f);
-                        //  🔴 가운데는 **바닥색이 아니라 더 어둡게** 뚫는다.
-                        //     바닥색으로 채우면 그냥 도넛 무늬가 되고, 어둡게 하면 **구멍**이 된다.
-                        pr.hole = NewSprite("PortalIn", -3);
-                        pr.hole.sprite = PixelSprites.Disc();
-                        pr.hole.transform.position = (Vector3)CellPos(c) + new Vector3(0, 0, -0.012f);
-                        //  도는 점 셋 — 짝끼리 **같은 각도**로 돈다
-                        //  🔴 **빨려들어가는** 알갱이 넷. 바깥에서 생겨 가운데로 빨려든다.
-                        pr.dots = new SpriteRenderer[4];
-                        for (int k = 0; k < 4; k++)
-                        {
-                            var ds = NewSprite("PortalDot", -2);
-                            ds.sprite = PixelSprites.Disc();
-                            pr.dots[k] = ds;
-                        }
-                        _ports.Add(pr);
-                    }
+                        BuildPortal(c, hop.Door);
 
                     if (wall)
                     {
@@ -544,7 +594,7 @@ namespace SlimeEscape
             //    지도를 통째로 보여주면 "방"이 안 생긴다 (2026-08-29 확인).
 
             // 🔴 문벽 — 열리면 사라진다. 벽보다 밝고 테두리가 있어 "열릴 수 있는 벽"으로 보인다.
-            _gateViews.Clear(); _gateOf.Clear(); _shownDm = -1;
+            _gateViews.Clear(); _gateOf.Clear();
             for (int gi = 0; gi < _gateFadeOf.Length; gi++) _gateFadeOf[gi] = 0f;
             for (int gi = 0; gi < _L.Gates.Length; gi++)
                 foreach (int c in _L.Gates[gi])
@@ -600,6 +650,7 @@ namespace SlimeEscape
         float[] _foodBackAt = new float[0];   // 조각이 되살아난 시각 (되돌리기 · 처음부터)
 
         /// 빨려드는 진행도 0~1. 이 값으로 홈이 서서히 돌이 된다.
+        float _freeHeadAt = -9f;
         float SuckT => _drainDone <= 0f ? 1f
                      : Mathf.Clamp01((Time.time - _drainAt) / _drainDone);
 
@@ -741,7 +792,11 @@ namespace SlimeEscape
         void Restart()
         {
             _st = SnakeEngine.StartState(_L);
+            _freeHeadAt = _swapFxAt = _padExplainAt = -9f;
+            _swShown = -1; _swLook = 0f; _swFlipAt = -9f;
+            ClearLinkSparks();
             ClearSuck();
+            _nudgeShow = -9f;
             _steps = 0;          // 🔴 여기를 빼먹으면 걸음이 판을 넘어 쌓여 커트라인이 무의미해진다
             _undo.Clear();
             _won = false;
@@ -749,7 +804,7 @@ namespace SlimeEscape
             _fall = 0; _slid = 1; _land = 0f; _landed = true;
             _segPos.Clear(); _from.Clear(); _mid.Clear();
             _boxDrawn.Clear(); _boxFrom.Clear(); _boxSq.Clear();
-            _warpIn = _warpOut = -1; _warpT = 9f;   //  건너뛰기 표시도 지운다
+            _warpIn = _warpOut = -1; _warpAt = -9f;   //  건너뛰기 표시도 지운다
             _segPos.Add(CellPos(_st.Head)); _from.Add(_segPos[0]); _mid.Add(_segPos[0]);
             _bornAt = Time.time;
             SyncViews();
@@ -762,28 +817,13 @@ namespace SlimeEscape
             while (_boxViews.Count < _st.Bx.Count)
             {
                 var b = NewSprite("Box", 1);
-                //  🔴 (10-09 디자인) 둥근 덩어리는 **항아리**로 읽혔다 → 모서리만 살짝 둥근 네모
-                b.sprite = PixelSprites.Soft();
-                b.transform.localScale = new Vector3(0.9f, 0.9f, 1f);
-                b.color = BoxCol;
+                b.sprite = RelicSprites.Box();
                 _boxViews.Add(b);
-                //  윗면 — "여기 딛고 설 수 있다". 벽 윗면과 같은 신호다.
-                //  안쪽에 한 단 들어간 판 — 상자 옆면
-                var inn = NewSprite("BoxIn", 2);
-                inn.sprite = PixelSprites.Soft();
-                inn.color = BoxIn;
-                _boxInner.Add(inn);
-                var e = NewSprite("BoxTop", 3);
-                e.transform.localScale = new Vector3(0.9f, 0.14f, 1f);
-                e.color = BoxTop;
-                _boxTops.Add(e);
             }
             for (int i = 0; i < _boxViews.Count; i++)
             {
                 bool on = i < _st.Bx.Count;
                 _boxViews[i].enabled = on;
-                _boxTops[i].enabled = on;
-                if (i < _boxInner.Count) _boxInner[i].enabled = on;
                 if (!on) continue;
                 //  🔴 칸 자리가 아니라 **보간된 자리**를 쓴다 — 안 그러면 순간이동한다
                 Vector2 p = i < _boxDrawn.Count ? _boxDrawn[i] : CellPos(_st.Bx[i]);
@@ -791,13 +831,6 @@ namespace SlimeEscape
                 float bw = 0.9f + sq, bh = 0.9f - sq;
                 _boxViews[i].transform.position = (Vector3)p + new Vector3(0, -sq * 0.5f, -0.05f);
                 _boxViews[i].transform.localScale = new Vector3(bw, bh, 1f);
-                _boxTops[i].transform.position = (Vector3)p + new Vector3(0, bh * 0.45f - sq * 0.5f, -0.06f);
-                _boxTops[i].transform.localScale = new Vector3(bw, 0.14f, 1f);
-                if (i < _boxInner.Count)
-                {
-                    _boxInner[i].transform.position = (Vector3)p + new Vector3(0, -0.06f - sq * 0.5f, -0.055f);
-                    _boxInner[i].transform.localScale = new Vector3(bw * 0.66f, bh * 0.56f, 1f);
-                }
             }
 
             while (_segs.Count < _st.Length)
@@ -868,83 +901,7 @@ namespace SlimeEscape
                 }
             }
 
-            // 🔴 문이 열리면 그 문벽이 사라지고, 그 홈은 "두고 온 몸"이 된다.
-            //    화면을 매번 다시 만들지 않고 색만 바꾼다 — 몸이 움직이는 중에도 안 튄다.
-            // 🔴 문벽이 툭 사라지면 허전하다 — 스르르 꺼지게 한다
-            //  🔴 포탈 — 짝끼리 **같은 각도로** 돈다. 그게 "이 둘은 하나"라는 말이다.
-            //     켜지기 전엔 어둡고 안 돈다 — 아직 아무 일도 안 일어난다는 뜻이다.
-            foreach (var pr in _ports)
-            {
-                bool on = (_st.Dm & (1 << pr.door)) != 0;
-                Vector2 at = CellPos(pr.cell);
-                //  숨쉬듯 커졌다 작아진다 — 켜졌을 때만
-                float pulse = on ? 1f + Mathf.Sin(Time.time * 2.2f + pr.door * 1.7f) * 0.07f : 1f;
-
-                //  빛무리 — 켜지면 번지고, 꺼지면 없다
-                var gc = PortGlow; gc.a = on ? 0.30f + Mathf.Sin(Time.time * 2.2f + pr.door * 1.7f) * 0.07f : 0f;
-                pr.glow.color = gc;
-                float gs = 1.45f * pulse;
-                pr.glow.transform.localScale = new Vector3(gs, gs, 1f);
-
-                //  테 — 🔴 크기를 **매 프레임 되돌린다.** 안 그러면 건너뛰기 표시가 키워놓은
-                //       크기가 그대로 굳는다.
-                pr.ring.color = on ? PortOn : PortOff;
-                float rs = 0.82f * pulse;
-                pr.ring.transform.localScale = new Vector3(rs, rs, 1f);
-
-                //  구멍 — 어두울수록 "뚫렸다"로 읽힌다
-                var hc = PortHole; hc.a = on ? 1f : 0.65f;
-                pr.hole.color = hc;
-                float hs = 0.5f * pulse;
-                pr.hole.transform.localScale = new Vector3(hs, hs, 1f);
-
-                //  🔴 **빨려들어가는 느낌** (09-05 사장님). 알갱이가 바깥에서 생겨
-                //     **가운데로 감기며 빨려든다.** 제자리에서 도는 것과는 뜻이 다르다 —
-                //     도는 건 "여기 뭐가 있다", 빨려드는 건 "여기로 들어간다" 이다.
-                //     🔴 짝끼리 **같은 박자**로 움직인다 (칸이 아니라 door 로 위상을 정한다).
-                int nd = pr.dots.Length;
-                for (int k = 0; k < nd; k++)
-                {
-                    var dsr = pr.dots[k];
-                    dsr.enabled = on;
-                    if (!on) continue;
-                    //  0 → 1 을 도는 값. 알갱이마다 시작이 어긋나 줄지어 빨려든다
-                    float u = Mathf.Repeat(Time.time * 0.85f + pr.door * 0.37f + k / (float)nd, 1f);
-                    float rad = Mathf.Lerp(0.62f, 0.06f, u * u);        // 안으로 갈수록 빨라진다
-                    float a2 = (u * 2.4f + k / (float)nd) * Mathf.PI * 2f + pr.door * 1.1f;
-                    //  들어올 때 살짝 뜨고, 가운데서 사라진다
-                    float fade = Mathf.Min(1f, u * 6f) * (1f - Mathf.Clamp01((u - 0.75f) / 0.25f));
-                    var dc2 = PortOn; dc2.a = 0.95f * fade;
-                    dsr.color = dc2;
-                    float dsz = Mathf.Lerp(0.17f, 0.05f, u);            // 멀어질수록 작아진다
-                    dsr.transform.localScale = new Vector3(dsz, dsz, 1f);
-                    dsr.transform.position = (Vector3)at
-                        + new Vector3(Mathf.Cos(a2) * rad, Mathf.Sin(a2) * rad, -0.02f);
-                }
-            }
-
-            //  🔴 건너뛴 자리에 고리가 한 번 크게 퍼진다. 들어간 쪽·나온 쪽 둘 다.
-            if (_warpT < 1f)
-            {
-                _warpT = Mathf.Min(1f, _warpT + Time.deltaTime / 0.35f);
-                foreach (var pr in _ports)
-                {
-                    bool inp = pr.cell == _warpIn, outp = pr.cell == _warpOut;
-                    if (!inp && !outp) continue;
-                    //  🔴 들어가는 쪽은 **오므라들고**, 나오는 쪽은 **퍼진다.**
-                    //     둘 다 퍼지게 하면 "빨려들어갔다"가 아니라 그냥 반짝인 게 된다.
-                    float s = inp ? Mathf.Lerp(1.35f, 0.35f, _warpT)
-                                  : Mathf.Lerp(0.35f, 1.55f, _warpT);
-                    pr.ring.transform.localScale = new Vector3(s, s, 1f);
-                    var c2 = PortOn; c2.a = inp ? 1f - _warpT * 0.4f : 1f - _warpT;
-                    pr.ring.color = c2;
-                    //  빛무리도 같이 — 들어갈 땐 잦아들고 나올 땐 확 번진다
-                    float g2s = (inp ? Mathf.Lerp(2.0f, 0.7f, _warpT) : Mathf.Lerp(0.7f, 2.2f, _warpT));
-                    pr.glow.transform.localScale = new Vector3(g2s, g2s, 1f);
-                    var gc2 = PortGlow; gc2.a = 0.55f * (1f - _warpT);
-                    pr.glow.color = gc2;
-                }
-            }
+            TickPortals();
 
             //  🔴 얼음 — 결 위로 **빛이 한 줄기 흘러간다.** 가만있으면 그냥 다른 바닥으로 읽힌다.
             //     칸마다 어긋나게 흘려서 판 전체가 한꺼번에 번쩍이지 않게 한다.
